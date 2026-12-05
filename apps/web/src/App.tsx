@@ -87,7 +87,7 @@ export function App() {
   return <div className={`app-shell ${location.pathname === "/knowledge/chat" ? "app-shell--chat" : ""}`}>
     <AppHeader modules={allowedModules} canChat={canChat} isAdmin={isAdmin} fullName={user.fullName} email={user.email} roleLabel={roleLabels[user.role]} onLogout={() => void logout()} />
     <main className="workspace-content">
-      <SchoolScope user={user} />
+      {location.pathname !== "/knowledge/chat" && <SchoolScope user={user} />}
       <Routes>
         {user.role !== "student" && <Route path="/grade-correction-requests" element={<GradeCorrectionsPage isAdmin={isAdmin} />} />}
         <Route path="/" element={<Home canAccredit={user.role !== "student"} canChat={canChat} isAdmin={isAdmin} roleDescription={roleDescriptions[user.role]} />} />

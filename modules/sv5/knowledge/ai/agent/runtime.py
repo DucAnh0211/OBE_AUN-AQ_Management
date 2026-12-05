@@ -20,7 +20,7 @@ def run_agent(request: AgentRequest):
             except httpx.HTTPError as error:
                 raise PipelineError("Kết nối với dịch vụ hội thoại bị gián đoạn. Checkpoint đã lưu sẽ được dùng khi thử lại.") from error
         saver = EfCheckpointSaver(callback, str(request.threadId))
-        graph = build_agent(saver, callback)
+        graph = build_agent(saver, callback, request.role)
         config = {"configurable": {"thread_id": str(request.threadId)}, "recursion_limit": 24}
         # Run-specific branches isolate retries from newer messages; EF owns the conversation history.
         with tracing_context(enabled=False):

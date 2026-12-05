@@ -7,6 +7,8 @@ public interface IChatThreadRepository
     Task<ChatThreadDetail> GetAsync(Guid id, long owner, CancellationToken ct);
     Task DeleteAsync(Guid id, long owner, CancellationToken ct);
     Task<ChatExchangeInfo> EnqueueAsync(Guid id, long owner, SendChatMessage message, CancellationToken ct);
+    /// <summary>Counts one question against the account's durable quota (for direct, unqueued questions).</summary>
+    Task ReserveAsync(long owner, CancellationToken ct);
     Task<ChatExchange?> ClaimAsync(CancellationToken ct);
     Task<IReadOnlyList<ChatTurn>> HistoryAsync(ChatExchange run, CancellationToken ct);
     Task CompleteAsync(ChatExchange run, ChatAnswer answer, CancellationToken ct);

@@ -190,6 +190,27 @@ namespace ObeAunQa.Modules.Knowledge.Infrastructure.Migrations
                     b.ToTable("chat_threads", "knowledge");
                 });
 
+            modelBuilder.Entity("ObeAunQa.Modules.Knowledge.Domain.ChatUsage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("OwnerId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "CreatedAt");
+
+                    b.ToTable("chat_usage", "knowledge");
+                });
+
             modelBuilder.Entity("ObeAunQa.Modules.Knowledge.Domain.IngestionJob", b =>
                 {
                     b.Property<Guid>("DocumentId")

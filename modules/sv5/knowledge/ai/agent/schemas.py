@@ -9,6 +9,8 @@ class AgentRequest(retrieval.StrictModel):
     lease: UUID
     question: str = Field(min_length=1, max_length=2000)
     history: list[retrieval.ChatTurn] = Field(default_factory=list, max_length=8)
+    # Prompt wording and tool listing only; the .NET boundary authorizes every tool call.
+    role: Literal["admin", "school_admin", "lecturer", "student"] = "student"
 
 
 class AgentPlan(retrieval.StrictModel):
@@ -32,11 +34,14 @@ class AgentState(TypedDict, total=False):
 
 
 class CurriculumToolCall(retrieval.StrictModel):
-    tool: Literal["programs", "versions", "courses", "plos", "clos", "course_plo", "clo_plo", "my_transcript"]
+    tool: Literal["programs", "versions", "courses", "plos", "clos", "course_plo", "clo_plo",
+                  "offerings", "offering_grades", "outcome_summary", "student_transcript", "my_transcript", "my_outcomes"]
     programId: int | None
     versionId: int | None
     courseId: int | None
     cloId: int | None
+    offeringId: int | None
+    period: str | None
     search: str | None
     page: int
 

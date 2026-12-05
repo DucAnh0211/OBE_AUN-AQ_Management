@@ -6,7 +6,7 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from . import settings
+from . import settings, guardrails
 from .embeddings import embed
 from .errors import PipelineError
 from .routes import authorize
@@ -177,6 +177,9 @@ router = APIRouter(prefix="/internal/knowledge", dependencies=[Depends(authorize
 
 @router.post("/document-keywords")
 def document_keywords(request: PlanRequest):
+    # Same pre-model guardrail as the agent; the refusal reaches the user as the 422 detail.
+    if refusal := guardrails.screen(request.question):
+        raise HTTPException(422, refusal)
     try:
         plan = structured(settings.CHAT_MODEL, DocumentPlan,
             "Only plan retrieval for OBE/AUN-QA system business questions: curriculum, learning outcomes, accreditation, related evidence/regulations. "

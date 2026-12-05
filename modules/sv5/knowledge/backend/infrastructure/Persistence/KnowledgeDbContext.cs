@@ -13,7 +13,8 @@ public sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> opti
     }
     protected override void OnModelCreating(ModelBuilder model) {
         model.ApplyConfigurationsFromAssembly(typeof(KnowledgeDbContext).Assembly);
-        ObeAunQa.SharedKernel.SchoolData.Configure(model, this);
+        // The chat quota is per account across schools, so usage rows carry no school scope.
+        ObeAunQa.SharedKernel.SchoolData.Configure(model, this, nameof(ChatUsage));
         model.Entity<ChatThread>().HasQueryFilter("OwnerRole", t => currentUser == null || currentUser.IsSystemContext || t.OwnerRole == currentUser.Role);
     }
 }

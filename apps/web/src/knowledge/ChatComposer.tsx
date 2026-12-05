@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type RefObject } from "react";
-import { ArrowUp, BookOpen } from "@phosphor-icons/react";
+import { ArrowUp } from "@phosphor-icons/react";
 import "./knowledge-chat.css";
 
 const maximumQuestionLength = 2000;
@@ -42,7 +42,7 @@ export function ChatComposer({ value, placeholder, disabled = false, autoFocus =
     <label className="sr-only" htmlFor={id}>Nhắn tin cho Trợ lý OBE</label>
     <textarea ref={textarea} id={id} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} onKeyDown={handleKeyDown} maxLength={maximumQuestionLength} rows={1} disabled={disabled} autoFocus={autoFocus} />
     <div className="composer-actions">
-      <span><BookOpen size={15} aria-hidden="true" /> Tra cứu nguồn khi cần</span>
+      <span className={value.length > maximumQuestionLength - 200 ? "is-near-limit" : ""}>{value.length > maximumQuestionLength - 200 ? `${value.length}/${maximumQuestionLength} ký tự` : "Enter để gửi, Shift + Enter để xuống dòng"}</span>
       <button type="submit" aria-label="Gửi tin nhắn" title="Gửi tin nhắn" disabled={disabled || !value.trim()}><ArrowUp size={18} weight="bold" /></button>
     </div>
   </form>;
