@@ -10,6 +10,7 @@ import { GraduationCap } from "@phosphor-icons/react";
 import type { FrontendModuleDefinition } from "../../../shared/frontend/module";
 import { AccreditationFrameworkDetailPage } from "./accreditation/AccreditationFrameworkDetailPage";
 import { AccreditationFrameworksPage } from "./accreditation/AccreditationFrameworksPage";
+import { DossierPage } from "../../../modules/sv4/accreditation/frontend/pages/DossierPage";
 import { AdminUsersPage } from "./admin/AdminUsersPage";
 import { ChangePasswordPage, LoginPage } from "./auth/AuthPages";
 import { useAuth } from "./auth/AuthContext";
@@ -80,7 +81,7 @@ export function App() {
   const isAdmin = (user.role === "admin" || user.role === "school_admin");
   const allowedModules = webModules.filter((module) =>
     module.id === "curriculum" ||
-    (module.id === "accreditation" && user.role !== "student") ||
+    module.id === "accreditation" ||
     (module.id === "reporting" && isAdmin));
 
   return <div className={`app-shell ${location.pathname === "/knowledge/chat" ? "app-shell--chat" : ""}`}>
@@ -117,7 +118,8 @@ export function App() {
         <Route path="/curriculum/versions/:versionId/course-plo-matrix" element={<CoursePloMatrixPage />} />
         <Route path="/curriculum/versions/:versionId/clo-plo-matrix" element={<CloPloMatrixPage />} />
         <Route path="/curriculum/versions/:versionId/validation" element={<DataValidationPage />} />
-        {user.role !== "student" && <Route path="/accreditation/frameworks/:frameworkId" element={<AccreditationFrameworkDetailPage />} />}
+        <Route path="/accreditation/frameworks/:frameworkId" element={<AccreditationFrameworkDetailPage />} />
+        {isStaff && <Route path="/accreditation/rounds/:accreditationId/*" element={<DossierPage />} />}
         {isAdmin && <Route path="/admin/knowledge" element={<KnowledgeBasePage />} />}
         {isAdmin && <Route path="/admin/users" element={<AdminUsersPage />} />}
         {allowedModules.map((module) => <Route key={module.id} path={module.route} element={

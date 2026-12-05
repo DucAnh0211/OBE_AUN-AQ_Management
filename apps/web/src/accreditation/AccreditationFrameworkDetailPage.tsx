@@ -163,7 +163,8 @@ export function AccreditationFrameworkDetailPage() {
   const frameworkId = Number(rawId);
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = (user?.role === "admin" || user?.role === "school_admin");
+  // The AUN-QA catalogue is shared by every school; only the global admin edits it.
+  const isAdmin = user?.role === "admin";
   const [framework, setFramework] = useState<FrameworkSummary | null>(null);
   const [tree, setTree] = useState<FrameworkTree | null>(null);
   const [language, setLanguage] = useState("vi");

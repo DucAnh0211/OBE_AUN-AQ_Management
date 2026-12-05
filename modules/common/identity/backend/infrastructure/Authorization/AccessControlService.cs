@@ -29,5 +29,5 @@ public sealed class AccessControlService(IdentityDbContext db,ICurrentUser user)
         ? db.Set<CourseAccessRow>().Where(c=>c.ProgramVersionId==versionId).Select(c=>c.Id).ToArrayAsync(ct)
         : user.Role==SystemRoles.Student ? StudentCourses.Where(c=>c.ProgramVersionId==versionId).Select(c=>c.Id).ToArrayAsync(ct) : Task.FromResult(Array.Empty<long>());
     public Task<bool> CanReadFrameworkAsync(long id,CancellationToken ct) =>
-        db.Set<FrameworkAccessRow>().AnyAsync(f=>f.Id==id && (SystemRoles.IsAdmin(user.Role) || f.Status=="published"),ct);
+        db.Set<FrameworkAccessRow>().AnyAsync(f=>f.Id==id && (user.Role==SystemRoles.Admin || f.Status=="published"),ct);
 }

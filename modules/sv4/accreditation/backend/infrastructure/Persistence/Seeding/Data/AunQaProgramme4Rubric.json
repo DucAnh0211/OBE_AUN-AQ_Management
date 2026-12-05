@@ -1,0 +1,299 @@
+{
+  "FrameworkCode": "AUN-QA-PROGRAMME",
+  "FrameworkVersion": "4.0",
+  "RubricVersion": "aun4-rubric/1",
+  "Source": "Checkpoints split from the official requirement statements of the Guide to AUN-QA Assessment at Programme Level Version 4.0 (October 2020), section 2; TextEn quotes the part of the statement a checkpoint covers (verbatim; '...' marks words left out). Questions are Diagnostic Questions of the same criterion, verbatim; QuestionPage is the printed page where they start.",
+  "Notes": "The split into checkpoints and the choice of questions per requirement are the project's own (SV4), for the AI SAR check; they are not an AUN document. Vietnamese texts follow the reference translation of the statements used in the framework seed.",
+  "Requirements": [
+    { "Code": "1.1", "QuestionPage": 17, "Checkpoints": [
+      { "Text": "Kết quả học tập mong đợi (ELO) được xây dựng theo một thang đo tư duy đã chọn (ví dụ Bloom)", "TextEn": "the expected learning outcomes are appropriately formulated in accordance with an established learning taxonomy",
+        "Questions": ["How are the expected learning outcomes formulated?", "Are the expected learning outcomes measurable? If Yes, how are they measured?"] },
+      { "Text": "ELO tương thích với tầm nhìn và sứ mạng của cơ sở giáo dục", "TextEn": "are aligned to the vision and mission of the university",
+        "Questions": ["Do the expected learning outcomes reflect the vision and mission of the university, the faculty, and the department?"] },
+      { "Text": "ELO được phổ biến tới các bên liên quan", "TextEn": "and are known to all stakeholders",
+        "Questions": ["How are the expected learning outcomes made known to staff and students?"] } ] },
+    { "Code": "1.2", "QuestionPage": 17, "Checkpoints": [
+      { "Text": "ELO của tất cả các học phần được xây dựng phù hợp", "TextEn": "the expected learning outcomes for all courses are appropriately formulated",
+        "Questions": ["How are the expected learning outcomes translated into concrete requirements (i.e., the knowledge, skills, and attitude requirements) of the graduates?"] },
+      { "Text": "ELO của học phần tương thích với ELO của CTĐT", "TextEn": "and are aligned to the expected learning outcomes of the programme",
+        "Questions": [] } ] },
+    { "Code": "1.3", "QuestionPage": 17, "Checkpoints": [
+      { "Text": "ELO có chuẩn tổng quát (giao tiếp viết và nói, giải quyết vấn đề, công nghệ thông tin, làm việc nhóm…)", "TextEn": "generic outcomes (related to written and oral communication, problem-solving, information technology, teambuilding skills, etc)",
+        "Questions": ["How are the expected learning outcomes translated into concrete requirements (i.e., the knowledge, skills, and attitude requirements) of the graduates?"] },
+      { "Text": "ELO có chuẩn chuyên ngành (kiến thức và kỹ năng của ngành đào tạo)", "TextEn": "subject specific outcomes (related to knowledge and skills of the study discipline)",
+        "Questions": [] } ] },
+    { "Code": "1.4", "QuestionPage": 17, "Checkpoints": [
+      { "Text": "Yêu cầu của các bên liên quan, đặc biệt là bên ngoài, được thu thập", "TextEn": "the requirements of the stakeholders, especially the external stakeholders, are gathered",
+        "Questions": ["Does the labour market set specific requirements for the graduates to meet?", "Are there well-defined job profiles?"] },
+      { "Text": "Yêu cầu của các bên liên quan được phản ánh vào ELO", "TextEn": "and that these are reflected in the expected learning outcomes",
+        "Questions": ["To what extent is the content of the programme tuned to the needs of the labour market?", "Are the expected learning outcomes reviewed periodically?"] } ] },
+    { "Code": "1.5", "QuestionPage": 17, "Checkpoints": [
+      { "Text": "Có cách đo mức độ người học đạt ELO khi tốt nghiệp (phương pháp, dữ liệu)", "TextEn": "the expected learning outcomes are achieved by the students",
+        "Questions": ["Are the expected learning outcomes measurable? If Yes, how are they measured?"] },
+      { "Text": "Kết quả cho thấy người học đạt ELO tại thời điểm tốt nghiệp", "TextEn": "by the time they graduate",
+        "Questions": ["To what extent have the expected learning outcomes been achieved?"] } ] },
+
+    { "Code": "2.1", "QuestionPage": 21, "Checkpoints": [
+      { "Text": "Bản mô tả CTĐT và đề cương các học phần đầy đủ thông tin", "TextEn": "The specifications of the programme and all its courses are shown to be comprehensive",
+        "Questions": ["What information is documented in the programme and course specifications?", "Are the courses specifications standardised throughout the entire programme?"] },
+      { "Text": "Bản mô tả CTĐT và đề cương được cập nhật", "TextEn": "up-to-date",
+        "Questions": ["What is the process for reviewing the programme and courses specifications?"] },
+      { "Text": "Bản mô tả CTĐT và đề cương được công bố và các bên liên quan tiếp cận được", "TextEn": "and made available and communicated to all stakeholders",
+        "Questions": ["Are the programme specifications published and made available to stakeholders?", "Are the programme and courses specifications published online?"] } ] },
+    { "Code": "2.2", "QuestionPage": 21, "Checkpoints": [
+      { "Text": "Nội dung chương trình dạy học phản ánh ELO", "TextEn": "The design of the curriculum is shown to be constructively aligned with achieving the expected learning outcomes",
+        "Questions": ["Are the expected learning outcomes translated into the programme and its courses?", "Does the content of the programme reflect the expected learning outcomes?"] },
+      { "Text": "Phương pháp dạy học và đánh giá được chọn để tương thích với ELO (tương thích có định hướng)", "TextEn": "constructively aligned",
+        "Questions": ["How are the teaching and learning methods and student assessment selected to align with the expected learning outcomes?"] } ] },
+    { "Code": "2.3", "QuestionPage": 21, "Checkpoints": [
+      { "Text": "Phản hồi của các bên liên quan được dùng khi thiết kế chương trình dạy học", "TextEn": "The design of the curriculum is shown to include feedback from stakeholders",
+        "Questions": ["How are the academic staff and students involved in the curriculum design?", "What are the roles of the stakeholders in the design and review of the curriculum?"] },
+      { "Text": "Có phản hồi của bên ngoài (nhà tuyển dụng, cựu người học…)", "TextEn": "especially external stakeholders",
+        "Questions": ["When designing the curriculum, is benchmarking with other institutions done?"] } ] },
+    { "Code": "2.4", "QuestionPage": 21, "Checkpoints": [
+      { "Text": "Mức đóng góp của từng học phần vào việc đạt ELO được xác định rõ (ví dụ ma trận học phần–ELO)", "TextEn": "The contribution made by each course in achieving the expected learning outcomes is shown to be clear",
+        "Questions": ["Are the expected learning outcomes translated into the programme and its courses?"] } ] },
+    { "Code": "2.5", "QuestionPage": 21, "Checkpoints": [
+      { "Text": "Các học phần có cấu trúc logic", "TextEn": "all its courses are logically structured",
+        "Questions": ["What is the explanation for the programme structure?", "Is there is a proper balance between the specific and the general courses?"] },
+      { "Text": "Trình tự hợp lý từ cơ bản đến cơ sở ngành và chuyên ngành", "TextEn": "properly sequenced (progression from basic to intermediate to specialised courses)",
+        "Questions": ["Is there a logical relationship among the basic courses, intermediate courses, and specialised courses?", "What is the duration and sequence of each course? Is it sequencing logical?"] },
+      { "Text": "Các học phần có tính tích hợp", "TextEn": "and are integrated",
+        "Questions": ["How are the courses in the programme structured so that there is coherence and a seamless relationship from the basic to the specialised courses?"] } ] },
+    { "Code": "2.6", "QuestionPage": 21, "Checkpoints": [
+      { "Text": "Người học có lựa chọn chuyên ngành chính và/hoặc chuyên ngành phụ", "TextEn": "The curriculum to have option(s) for students to pursue major and/or minor specialisations",
+        "Questions": ["Does the programme promote diversity, student mobility, and/or cross-border education?"] } ] },
+    { "Code": "2.7", "QuestionPage": 21, "Checkpoints": [
+      { "Text": "Chương trình dạy học được rà soát định kỳ", "TextEn": "its curriculum is reviewed periodically",
+        "Questions": ["How is the programme and its courses evaluated?", "Is the evaluation done systematically?", "Has the programme changed structurally over the last five to ten years? If so, why?"] },
+      { "Text": "Việc rà soát theo một quy trình đã ban hành", "TextEn": "following an established procedure",
+        "Questions": ["Is a structured quality assurance procedure in place?", "Is there a curriculum committee? What is its role?"] },
+      { "Text": "Chương trình được cập nhật và đáp ứng yêu cầu của thị trường lao động", "TextEn": "and that it remains up-to-date and relevant to industry",
+        "Questions": ["Is the content of the programme up-to-date?", "What actions are taken to improve the curriculum and its design process?"] } ] },
+
+    { "Code": "3.1", "QuestionPage": 24, "Checkpoints": [
+      { "Text": "Triết lý giáo dục được tuyên bố rõ ràng", "TextEn": "The educational philosophy is shown to be articulated",
+        "Questions": ["Is there an explicit educational philosophy shared by all the teaching staff?"] },
+      { "Text": "Triết lý giáo dục được phổ biến tới các bên liên quan", "TextEn": "and communicated to all stakeholders",
+        "Questions": [] },
+      { "Text": "Triết lý giáo dục được chuyển tải vào hoạt động dạy và học", "TextEn": "It is also shown to be reflected in the teaching and learning activities",
+        "Questions": ["Are the teaching and learning methods used aligned with the expected learning outcomes?"] } ] },
+    { "Code": "3.2", "QuestionPage": 24, "Checkpoints": [
+      { "Text": "Hoạt động dạy và học tạo điều kiện để người học tham gia quá trình học một cách có trách nhiệm", "TextEn": "The teaching and learning activities are shown to allow students to participate responsibly in the learning process",
+        "Questions": ["Is diversity of the learning environment promoted, including student exchanges?"] } ] },
+    { "Code": "3.3", "QuestionPage": 24, "Checkpoints": [
+      { "Text": "Hoạt động dạy và học theo hướng học tập chủ động (dự án, thực hành, thực tập…)", "TextEn": "The teaching and learning activities are shown to involve active learning by the students",
+        "Questions": ["How is the teaching and learning approach evaluated? Do the chosen methods fit into the learning outcomes of the courses? Is there sufficient variety in the methods?", "How is technology used in the teaching and learning activities?", "Is practical training a compulsory or optional part of the programme?"] } ] },
+    { "Code": "3.4", "QuestionPage": 24, "Checkpoints": [
+      { "Text": "Hoạt động dạy và học khuyến khích việc học và học phương pháp học", "TextEn": "promote learning, learning how to learn",
+        "Questions": ["When do students come into contact with research for the first time?", "How are research methodologies introduced to students?"] },
+      { "Text": "Hoạt động dạy và học hình thành cam kết học tập suốt đời (tư duy phản biện, xử lý thông tin, thử nghiệm ý tưởng mới)", "TextEn": "and instilling in students a commitment for life-long learning (e.g., commitment to critical inquiry, information-processing skills, and a willingness to experiment with new ideas and practices)",
+        "Questions": ["Do the teaching and learning activities enhance life-long learning and help develop an entrepreneurial mindset?"] } ] },
+    { "Code": "3.5", "QuestionPage": 24, "Checkpoints": [
+      { "Text": "Hoạt động dạy và học khuyến khích ý tưởng mới, tư duy sáng tạo và đổi mới", "TextEn": "inculcate in students, new ideas, creative thought, innovation",
+        "Questions": ["How are research findings applied in the programme?"] },
+      { "Text": "Hoạt động dạy và học hình thành tinh thần khởi nghiệp", "TextEn": "and an entrepreneurial mindset",
+        "Questions": ["Do the teaching and learning activities enhance life-long learning and help develop an entrepreneurial mindset?"] } ] },
+    { "Code": "3.6", "QuestionPage": 24, "Checkpoints": [
+      { "Text": "Quá trình dạy và học được cải tiến liên tục", "TextEn": "The teaching and learning processes are shown to be continuously improved",
+        "Questions": ["How is the teaching and learning approach evaluated? Do the chosen methods fit into the learning outcomes of the courses? Is there sufficient variety in the methods?"] },
+      { "Text": "Việc cải tiến nhằm đáp ứng nhu cầu của thị trường lao động", "TextEn": "to ensure their relevance to the needs of industry",
+        "Questions": ["How do students/ staff collaborate with industry for research?", "What benefits do employers and students gain from the practical training?"] },
+      { "Text": "Quá trình dạy và học tương thích với ELO", "TextEn": "and are aligned to the expected learning outcomes",
+        "Questions": ["Are the teaching and learning methods used aligned with the expected learning outcomes?"] } ] },
+
+    { "Code": "4.1", "QuestionPage": 27, "Checkpoints": [
+      { "Text": "Sử dụng đa dạng các phương pháp đánh giá", "TextEn": "A variety of assessment methods are shown to be used",
+        "Questions": ["Are a variety of assessment methods used? What are they?"] },
+      { "Text": "Phương pháp đánh giá tương thích với ELO và mục tiêu dạy học", "TextEn": "and are shown to be constructively aligned to achieving the expected learning outcomes and the teaching and learning objectives",
+        "Questions": ["To what extent do the assessments and examinations cover the content of the courses and the programme (content validity)?", "To what extent do the assessments and examinations cover the objectives of the courses and of the programme as a whole (construct validity)?"] } ] },
+    { "Code": "4.2", "QuestionPage": 27, "Checkpoints": [
+      { "Text": "Chính sách đánh giá và phúc khảo được phát biểu rõ ràng", "TextEn": "The assessment and assessment-appeal policies are shown to be explicit",
+        "Questions": ["Are the assessment/examination regulations clear?", "Do clear rules exist for re-assessment and are students satisfied with these?"] },
+      { "Text": "Chính sách đánh giá và phúc khảo được phổ biến tới người học", "TextEn": "communicated to students",
+        "Questions": [] },
+      { "Text": "Chính sách được thực hiện nhất quán", "TextEn": "and applied consistently",
+        "Questions": ["Are the students satisfied with the assessment procedures? What about complaints from students?"] } ] },
+    { "Code": "4.3", "QuestionPage": 27, "Checkpoints": [
+      { "Text": "Tiêu chuẩn và quy trình đánh giá tiến trình học tập và hoàn thành chương trình được phát biểu rõ ràng", "TextEn": "The assessment standards and procedures for student progression and degree completion, are shown to be explicit",
+        "Questions": ["Are the pass/fail criteria clear?", "Do clear regulations exist for the final project?", "Is exit assessment carried out on departing (graduating) students?"] },
+      { "Text": "Các tiêu chuẩn và quy trình này được phổ biến tới người học", "TextEn": "communicated to students",
+        "Questions": [] },
+      { "Text": "Các tiêu chuẩn và quy trình này được thực hiện nhất quán", "TextEn": "and applied consistently",
+        "Questions": [] } ] },
+    { "Code": "4.4", "QuestionPage": 27, "Checkpoints": [
+      { "Text": "Đánh giá có rubric, thang điểm/đáp án, mốc thời gian và quy định", "TextEn": "The assessments methods are shown to include rubrics, marking schemes, timelines, and regulations",
+        "Questions": ["Is the assessment criterion-referenced?", "What criteria have been formulated to assess the final project?"] },
+      { "Text": "Các công cụ này bảo đảm độ giá trị, độ tin cậy và công bằng", "TextEn": "and these are shown to ensure validity, reliability, and fairness in assessment",
+        "Questions": ["Are there safeguards in place to ensure objectivity?"] } ] },
+    { "Code": "4.5", "QuestionPage": 27, "Checkpoints": [
+      { "Text": "Phương pháp đánh giá đo được mức đạt ELO của từng học phần", "TextEn": "The assessment methods are shown to measure the achievement of the expected learning outcomes of ... its courses",
+        "Questions": ["To what extent do the assessments and examinations cover the content of the courses and the programme (content validity)?"] },
+      { "Text": "Phương pháp đánh giá đo được mức đạt ELO của CTĐT", "TextEn": "of the programme",
+        "Questions": ["To what extent do the assessments and examinations cover the objectives of the courses and of the programme as a whole (construct validity)?"] } ] },
+    { "Code": "4.6", "QuestionPage": 27, "Checkpoints": [
+      { "Text": "Người học nhận được phản hồi về kết quả đánh giá", "TextEn": "Feedback of student assessment is shown to be provided",
+        "Questions": [] },
+      { "Text": "Phản hồi được gửi kịp thời (có mốc thời gian)", "TextEn": "in a timely manner",
+        "Questions": ["Are the students satisfied with the assessment procedures? What about complaints from students?"] } ] },
+    { "Code": "4.7", "QuestionPage": 27, "Checkpoints": [
+      { "Text": "Hoạt động đánh giá và các quy trình liên quan được rà soát và cải tiến liên tục", "TextEn": "The student assessment and its processes are shown to be continuously reviewed and improved",
+        "Questions": ["Are the students satisfied with the assessment procedures? What about complaints from students?"] },
+      { "Text": "Việc cải tiến bảo đảm phù hợp với nhu cầu của thị trường lao động", "TextEn": "to ensure their relevance to the needs of industry",
+        "Questions": [] },
+      { "Text": "Hoạt động đánh giá tương thích với ELO", "TextEn": "and alignment to the expected learning outcomes",
+        "Questions": [] } ] },
+
+    { "Code": "5.1", "QuestionPage": 30, "Checkpoints": [
+      { "Text": "Có quy hoạch đội ngũ giảng viên (kế nhiệm, thăng chức, bố trí lại, chấm dứt hợp đồng, nghỉ hưu)", "TextEn": "academic staff planning (including succession, promotion, re-deployment, termination, and retirement plans) is carried out",
+        "Questions": ["How is manpower planning for the academic staff carried out?", "What is the succession plan for key appointment holders?"] },
+      { "Text": "Đội ngũ giảng viên đáp ứng nhu cầu đào tạo, nghiên cứu và phục vụ cộng đồng về số lượng và chất lượng", "TextEn": "to ensure that the quality and quantity of the academic staff fulfil the needs for education, research, and service",
+        "Questions": ["Is the staff-to-student ratio satisfactory?", "How many Master’s and PhD degree holders are there among the academic staff?"] } ] },
+    { "Code": "5.2", "QuestionPage": 30, "Checkpoints": [
+      { "Text": "Khối lượng công việc của giảng viên được đo lường và giám sát", "TextEn": "staff workload is measured and monitored",
+        "Questions": ["Are academic staff members satisfied with the teaching load?"] },
+      { "Text": "Kết quả giám sát được dùng để cải tiến chất lượng đào tạo, nghiên cứu và phục vụ cộng đồng", "TextEn": "to improve the quality of education, research, and service",
+        "Questions": [] } ] },
+    { "Code": "5.3", "QuestionPage": 30, "Checkpoints": [
+      { "Text": "Năng lực của giảng viên được xác định", "TextEn": "the competences of the academic staff are determined",
+        "Questions": ["Are the competencies and expertise of the academic staff adequate for delivering the programme?"] },
+      { "Text": "Năng lực của giảng viên được đánh giá", "TextEn": "evaluated",
+        "Questions": ["Are academic staff members competent and qualified for their jobs?", "Is the teaching delivered by the academic staff supervised and assessed?"] },
+      { "Text": "Yêu cầu về năng lực được phổ biến tới giảng viên", "TextEn": "and communicated",
+        "Questions": [] } ] },
+    { "Code": "5.4", "QuestionPage": 30, "Checkpoints": [
+      { "Text": "Giảng viên được phân công nhiệm vụ phù hợp với trình độ, kinh nghiệm và năng lực", "TextEn": "the duties allocated to the academic staff are appropriate to qualifications, experience, and aptitude",
+        "Questions": ["Is a policy in place with regard to involvement in seminars, supervision of final papers, practical training, or internship?"] } ] },
+    { "Code": "5.5", "QuestionPage": 30, "Checkpoints": [
+      { "Text": "Thăng tiến/khen thưởng giảng viên dựa trên hệ thống đánh giá theo thành tích", "TextEn": "promotion of the academic staff is based on a merit system",
+        "Questions": ["Are recruitment and promotion criteria of the academic staff established?", "What are the career development plans for the academic staff?"] },
+      { "Text": "Hệ thống xét cả giảng dạy, nghiên cứu và phục vụ cộng đồng", "TextEn": "which accounts for teaching, research, and service",
+        "Questions": [] } ] },
+    { "Code": "5.6", "QuestionPage": 30, "Checkpoints": [
+      { "Text": "Quyền, quyền lợi, vai trò, quan hệ và trách nhiệm giải trình của giảng viên được xác định (có xét tự do học thuật, đạo đức nghề nghiệp)", "TextEn": "the rights and privileges, benefits, roles and relationships, and accountability of the academic staff, taking into account professional ethics and their academic freedom, are well defined",
+        "Questions": ["What is the accountability of the academic staff in terms of roles, responsibilities, academic freedom, and professional ethics?"] },
+      { "Text": "Giảng viên hiểu rõ các quy định này", "TextEn": "and understood",
+        "Questions": ["Are academic staff members satisfied with the HR policy?"] } ] },
+    { "Code": "5.7", "QuestionPage": 30, "Checkpoints": [
+      { "Text": "Nhu cầu đào tạo, phát triển của giảng viên được xác định có hệ thống", "TextEn": "the training and developmental needs of the academic staff are systematically identified",
+        "Questions": ["What are the training and development processes and plans? How are the training needs identified?", "Who is responsible for the academic staff training and development activities?"] },
+      { "Text": "Hoạt động đào tạo, bồi dưỡng phù hợp được triển khai để đáp ứng nhu cầu", "TextEn": "and that appropriate training and development activities are implemented to fulfil the identified needs",
+        "Questions": ["What are the training hours and number of training places for the academic staff per year?", "What percentage of payroll or budget is allocated for training the academic staff?"] } ] },
+    { "Code": "5.8", "QuestionPage": 30, "Checkpoints": [
+      { "Text": "Có quản lý kết quả công việc, kèm khen thưởng và công nhận", "TextEn": "performance management including reward and recognition is implemented",
+        "Questions": ["Is there a performance management system?"] },
+      { "Text": "Việc quản lý này đánh giá chất lượng giảng dạy và nghiên cứu của giảng viên", "TextEn": "to assess academic staff teaching and research quality",
+        "Questions": ["Is the teaching delivered by the academic staff supervised and assessed?"] } ] },
+
+    { "Code": "6.1", "QuestionPage": 33, "Checkpoints": [
+      { "Text": "Chính sách, tiêu chí và quy trình tuyển sinh được xác định rõ", "TextEn": "The student intake policy, admission criteria, and admission procedures to the programme are shown to be clearly defined",
+        "Questions": ["How are students selected?", "What policy is pursued with regard to the intake of students? Does it aim to increase the intake or to stabilise it? Why?"] },
+      { "Text": "Thông tin tuyển sinh được ban hành và phổ biến", "TextEn": "communicated, published",
+        "Questions": [] },
+      { "Text": "Thông tin tuyển sinh được cập nhật", "TextEn": "and up-to-date",
+        "Questions": ["How is student intake monitored and analysed?"] } ] },
+    { "Code": "6.2", "QuestionPage": 33, "Checkpoints": [
+      { "Text": "Có quy hoạch ngắn hạn và dài hạn cho dịch vụ hỗ trợ học thuật và phi học thuật", "TextEn": "Both short-term and long-term planning of academic and non-academic support services are shown to be carried out",
+        "Questions": ["How is manpower planning of the support staff carried out?"] },
+      { "Text": "Quy hoạch bảo đảm đủ số lượng và chất lượng dịch vụ hỗ trợ cho đào tạo, nghiên cứu và phục vụ cộng đồng", "TextEn": "to ensure sufficiency and quality of support services for teaching, research, and community service",
+        "Questions": ["Are students satisfied with the support services provided?"] } ] },
+    { "Code": "6.3", "QuestionPage": 33, "Checkpoints": [
+      { "Text": "Có hệ thống ghi nhận và giám sát tiến độ, kết quả và khối lượng học tập của người học", "TextEn": "An adequate system is shown to exist for student progress, academic performance, and workload monitoring ... systematically recorded and monitored",
+        "Questions": ["What are the indicators used to monitor student progress and performance?", "Does the department have a monitoring system for recording study progress and following graduates (for example, tracer study)?"] },
+      { "Text": "Có phản hồi tới người học và biện pháp khắc phục khi cần", "TextEn": "Feedback to students and corrective actions are made where necessary",
+        "Questions": ["How is the data of the monitoring system used?", "Is special attention paid to coaching first year students and underperforming students? If so, how does it work?"] } ] },
+    { "Code": "6.4", "QuestionPage": 33, "Checkpoints": [
+      { "Text": "Có hoạt động ngoại khóa, thi đua và các dịch vụ hỗ trợ khác cho người học", "TextEn": "Co-curricular activities, student competition, and other student support services are shown to be available",
+        "Questions": ["What role do the academic staff play in informing and coaching students and integrating them into the programme?"] },
+      { "Text": "Các hoạt động này giúp nâng cao trải nghiệm học tập và khả năng có việc làm", "TextEn": "to improve learning experience and employability",
+        "Questions": ["How is information provided to students on career prospects?"] } ] },
+    { "Code": "6.5", "QuestionPage": 34, "Checkpoints": [
+      { "Text": "Năng lực của cán bộ hỗ trợ được xác định khi tuyển dụng và phân công", "TextEn": "The competences of the support staff rendering student services are shown to be identified for recruitment and deployment",
+        "Questions": ["Are recruitment and promotion criteria for the support staff established?", "Are the support staff members competent and qualified for their jobs?"] },
+      { "Text": "Năng lực của cán bộ hỗ trợ được đánh giá để phù hợp với nhu cầu các bên liên quan", "TextEn": "These competences are shown to be evaluated to ensure their continued relevance to stakeholders needs",
+        "Questions": ["Is there a performance management system?"] },
+      { "Text": "Vai trò và mối quan hệ được xác định rõ để dịch vụ vận hành thông suốt", "TextEn": "Roles and relationships are shown to be well-defined to ensure smooth delivery of the services",
+        "Questions": [] } ] },
+    { "Code": "6.6", "QuestionPage": 34, "Checkpoints": [
+      { "Text": "Dịch vụ hỗ trợ người học được đánh giá", "TextEn": "Student support services are shown to be subjected to evaluation",
+        "Questions": ["Are students satisfied with the support services provided?"] },
+      { "Text": "Dịch vụ hỗ trợ người học được đối sánh", "TextEn": "benchmarking",
+        "Questions": [] },
+      { "Text": "Dịch vụ hỗ trợ người học được cải tiến", "TextEn": "and enhancement",
+        "Questions": [] } ] },
+
+    { "Code": "7.1", "QuestionPage": 35, "Checkpoints": [
+      { "Text": "Có đủ cơ sở vật chất, trang thiết bị, học liệu và hệ thống CNTT để vận hành chương trình", "TextEn": "The physical resources to deliver the curriculum, including equipment, material, and information technology, are shown to be sufficient",
+        "Questions": ["Are there sufficient lecture-halls, seminar rooms, laboratories, reading rooms, and computer rooms? Do these facilities meet the needs of students and staff?", "Are sufficient teaching aids and tools available to staff and students?", "Is the total budget for teaching aids and tools sufficient?"] } ] },
+    { "Code": "7.2", "QuestionPage": 35, "Checkpoints": [
+      { "Text": "Phòng thí nghiệm và trang thiết bị được cập nhật", "TextEn": "The laboratories and equipment are shown to be up-to-date",
+        "Questions": ["Do the laboratories meet the relevant requirements?"] },
+      { "Text": "Phòng thí nghiệm và trang thiết bị sẵn có cho người học và giảng viên", "TextEn": "readily available",
+        "Questions": ["Are there sufficient laboratory facilities?"] },
+      { "Text": "Phòng thí nghiệm và trang thiết bị được sử dụng hiệu quả", "TextEn": "and effectively deployed",
+        "Questions": ["How are the facilities and infrastructure maintained?"] } ] },
+    { "Code": "7.3", "QuestionPage": 35, "Checkpoints": [
+      { "Text": "Có thư viện điện tử, cập nhật theo tiến bộ của CNTT–truyền thông", "TextEn": "A digital library is shown to be set-up, in keeping with progress in information and communication technology",
+        "Questions": ["Is the library sufficiently equipped for education and research?", "Is the library accessible and within easy reach (location, opening hours)?"] } ] },
+    { "Code": "7.4", "QuestionPage": 36, "Checkpoints": [
+      { "Text": "Hệ thống CNTT đáp ứng nhu cầu của cán bộ, giảng viên và người học", "TextEn": "The information technology systems are shown to be set up to meet the needs of staff and students",
+        "Questions": ["What hardware and software are made available to meet the needs of education and research?"] } ] },
+    { "Code": "7.5", "QuestionPage": 36, "Checkpoints": [
+      { "Text": "Hạ tầng máy tính và mạng trong khuôn viên dễ tiếp cận", "TextEn": "The university is shown to provide a highly accessible computer and network infrastructure",
+        "Questions": [] },
+      { "Text": "Hạ tầng cho phép khai thác CNTT trong giảng dạy, nghiên cứu, phục vụ cộng đồng và quản lý", "TextEn": "that enables the campus community to fully exploit information technology for teaching, research, service, and administration",
+        "Questions": ["What hardware and software are made available to meet the needs of education and research?"] } ] },
+    { "Code": "7.6", "QuestionPage": 36, "Checkpoints": [
+      { "Text": "Tiêu chuẩn môi trường, sức khỏe, an toàn và tiếp cận cho người khuyết tật được xác định", "TextEn": "The environmental, health, and safety standards and access for people with special needs are shown to be defined",
+        "Questions": [] },
+      { "Text": "Các tiêu chuẩn này được thực hiện", "TextEn": "and implemented",
+        "Questions": [] } ] },
+    { "Code": "7.7", "QuestionPage": 36, "Checkpoints": [
+      { "Text": "Môi trường vật chất, xã hội và tâm lý thuận lợi cho đào tạo, nghiên cứu và sự thoải mái của người học", "TextEn": "The university is shown to provide a physical, social, and psychological environment that is conducive for education, research, and personal well-being",
+        "Questions": ["To what extent do the facilities and infrastructure promote or obstruct the delivery of the programme?"] } ] },
+    { "Code": "7.8", "QuestionPage": 36, "Checkpoints": [
+      { "Text": "Năng lực của cán bộ hỗ trợ về cơ sở vật chất được xác định", "TextEn": "The competences of the support staff rendering services related to facilities are shown to be identified",
+        "Questions": [] },
+      { "Text": "Năng lực này được đánh giá để kỹ năng đáp ứng nhu cầu các bên liên quan", "TextEn": "and evaluated to ensure that their skills remain relevant to stakeholder needs",
+        "Questions": [] } ] },
+    { "Code": "7.9", "QuestionPage": 36, "Checkpoints": [
+      { "Text": "Chất lượng cơ sở vật chất (thư viện, phòng thí nghiệm, CNTT, dịch vụ người học) được đánh giá", "TextEn": "The quality of the facilities (library, laboratory, IT, and student services) are shown to be subjected to evaluation",
+        "Questions": ["How are the facilities and infrastructure maintained?"] },
+      { "Text": "Chất lượng cơ sở vật chất được cải tiến", "TextEn": "and enhancement",
+        "Questions": [] } ] },
+
+    { "Code": "8.1", "QuestionPage": 38, "Checkpoints": [
+      { "Text": "Có số liệu tỷ lệ đậu, tỷ lệ thôi học và thời gian tốt nghiệp trung bình", "TextEn": "The pass rate, dropout rate, and average time to graduate are shown to be established",
+        "Questions": ["Does the programme have an efficient system to monitor the pass rates and dropout rates of students?", "What is the dropout rate? Are there explanations for the dropout rate?"] },
+      { "Text": "Các số liệu này được theo dõi qua các năm", "TextEn": "monitored",
+        "Questions": ["What does the department think of the average time to graduate?"] },
+      { "Text": "Các số liệu được đối sánh để cải tiến", "TextEn": "and benchmarked for improvement",
+        "Questions": ["What measures have been taken to promote graduation and to shorten the average time to graduate?", "What effects do these measures have?"] } ] },
+    { "Code": "8.2", "QuestionPage": 38, "Checkpoints": [
+      { "Text": "Có số liệu việc làm, tự kinh doanh, khởi nghiệp và học lên cao của người học", "TextEn": "Employability as well as self-employment, entrepreneurship, and advancement to further studies, are shown to be established",
+        "Questions": ["What percentage of graduates find a job within six months of graduation over the past five years? What percentage of graduates found a job within one year of graduation?", "What percentage of graduates are still unemployed one year after graduation?"] },
+      { "Text": "Các số liệu này được theo dõi qua các năm", "TextEn": "monitored",
+        "Questions": ["Do the graduates get jobs easily? What are the career prospects of the graduates over the last five years?"] },
+      { "Text": "Các số liệu được đối sánh để cải tiến", "TextEn": "and benchmarked for improvement",
+        "Questions": [] } ] },
+    { "Code": "8.3", "QuestionPage": 39, "Checkpoints": [
+      { "Text": "Có dữ liệu về hoạt động và sản phẩm nghiên cứu, sáng tạo của giảng viên và người học", "TextEn": "Research and creative work output and activities carried out by the academic staff and students, are shown to be established",
+        "Questions": ["What types of research activities are carried out by the students? Are these activities aligned to the expected learning outcomes and the vision and mission of the university and faculty?", "What is the number of research papers published? Are the research papers published in national, regional, and/or international journals?"] },
+      { "Text": "Dữ liệu này được theo dõi qua các năm", "TextEn": "monitored",
+        "Questions": ["What is the level of research grants and how is it utilised?"] },
+      { "Text": "Dữ liệu được đối sánh để cải tiến", "TextEn": "and benchmarked for improvement",
+        "Questions": [] } ] },
+    { "Code": "8.4", "QuestionPage": 38, "Checkpoints": [
+      { "Text": "Có dữ liệu trực tiếp về mức độ người học đạt ELO của CTĐT", "TextEn": "Data are provided to show directly the achievement of the programme outcomes",
+        "Questions": ["Do the achieved standards match the expected standards?", "Is the quality of the graduates satisfactory?"] },
+      { "Text": "Dữ liệu này được thiết lập và theo dõi", "TextEn": "which are established and monitored",
+        "Questions": [] } ] },
+    { "Code": "8.5", "QuestionPage": 39, "Checkpoints": [
+      { "Text": "Mức độ hài lòng của các bên liên quan được đo (khảo sát giảng viên, người học, cựu người học, nhà tuyển dụng)", "TextEn": "Satisfaction level of the various stakeholders are shown to be established",
+        "Questions": ["What mechanisms are available for staff to express their satisfaction or dissatisfaction about the programme, resources, facilities, processes, policies, etc?", "Does the department know what students think about the courses, programme, teaching, examinations, etc?", "Are employers satisfied with the quality of the graduates?"] },
+      { "Text": "Mức độ hài lòng được theo dõi qua các năm", "TextEn": "monitored",
+        "Questions": ["What indicators are used to measure and monitor the satisfaction level of staff?"] },
+      { "Text": "Kết quả được đối sánh và dùng để cải tiến", "TextEn": "and benchmarked for improvement",
+        "Questions": ["How is feedback from the alumni used to improve the programme?", "How does the department cope with the feedback and complaints from students?"] } ] }
+  ]
+}

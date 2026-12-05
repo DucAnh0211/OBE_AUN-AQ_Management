@@ -126,6 +126,9 @@ services:
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
       CHAT_MODEL: ${CHAT_MODEL:-gpt-4.1-mini}
       RERANK_MODEL: ${RERANK_MODEL:-gpt-4.1-mini}
+      # SV4 AI (SAR check, evidence assistant): empty = CHAT_MODEL and the OpenAI endpoint.
+      SAR_CLAIM_MODEL: ${SAR_CLAIM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
       DOTNET_API_URL: http://api:8080
       OCR_LANGUAGES: ${OCR_LANGUAGES:-vie+eng}
     restart: unless-stopped

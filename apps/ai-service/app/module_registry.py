@@ -2,6 +2,7 @@
 
 MODULES = {
     "knowledge": "modules.sv5.knowledge.ai",
+    "accreditation": "modules.sv4.accreditation.ai",
 }
 
 MODULE_IDS = tuple(MODULES)

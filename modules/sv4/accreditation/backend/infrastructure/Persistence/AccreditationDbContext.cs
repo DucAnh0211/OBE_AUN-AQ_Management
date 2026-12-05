@@ -31,6 +31,40 @@ public partial class AccreditationDbContext : DbContext
 
     public virtual DbSet<ProgramAccreditation> ProgramAccreditations { get; set; }
 
+    public virtual DbSet<AunEvidenceExpectation> AunEvidenceExpectations { get; set; }
+
+    public virtual DbSet<SarDocument> SarDocuments { get; set; }
+
+    public virtual DbSet<SarSection> SarSections { get; set; }
+
+    public virtual DbSet<SarOutlineNode> SarOutlineNodes { get; set; }
+
+    public virtual DbSet<SarBlock> SarBlocks { get; set; }
+
+    public virtual DbSet<SarClaim> SarClaims { get; set; }
+
+    public virtual DbSet<Evidence> Evidences { get; set; }
+
+    public virtual DbSet<RequirementClaimLink> RequirementClaimLinks { get; set; }
+
+    public virtual DbSet<ClaimEvidenceLink> ClaimEvidenceLinks { get; set; }
+
+    public virtual DbSet<RequirementEvidenceLink> RequirementEvidenceLinks { get; set; }
+
+    public virtual DbSet<EvidenceCourseLink> EvidenceCourseLinks { get; set; }
+
+    public virtual DbSet<AunRequirementCheckpoint> AunRequirementCheckpoints { get; set; }
+
+    public virtual DbSet<SarRequirementCheck> SarRequirementChecks { get; set; }
+
+    public virtual DbSet<SarCheckpointFinding> SarCheckpointFindings { get; set; }
+
+    public virtual DbSet<AiUsageRecord> AiUsage { get; set; }
+
+    public virtual DbSet<KnowledgeJob> KnowledgeJobs { get; set; }
+
+    public virtual DbSet<KnowledgeIndexChunk> KnowledgeChunks { get; set; }
+
     public long? ScopeSchoolId => currentUser?.UniversityId;
     public bool ScopeBypass => currentUser == null || currentUser.IsSystemContext || currentUser.Role == "admin" && currentUser.UniversityId == null;
 
@@ -38,7 +72,10 @@ public partial class AccreditationDbContext : DbContext
     {
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AccreditationDbContext).Assembly);
-        ObeAunQa.SharedKernel.SchoolData.Configure(modelBuilder, this, "ProgressionCode", "WeightCode", "PloBalance");
+        // The AUN-QA framework tree is a system-wide catalogue; accreditation rounds and documents stay per school.
+        ObeAunQa.SharedKernel.SchoolData.Configure(modelBuilder, this, "ProgressionCode", "WeightCode", "PloBalance",
+            nameof(AunFramework), nameof(AunCriterion), nameof(AunCriterionTranslation), nameof(AunRequirement), nameof(AunRequirementTranslation),
+            nameof(AunEvidenceExpectation), nameof(AunRequirementCheckpoint));
         modelBuilder.Entity<SourceDocument>().HasQueryFilter("Audience", d => currentUser == null || currentUser.IsSystemContext
             || currentUser.Role != "student" || d.AccessScope == "school" || d.AccessScope == "personal" && d.OwnerUserId == currentUser.UserId);
     }

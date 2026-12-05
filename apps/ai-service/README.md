@@ -21,4 +21,11 @@ Endpoint:
 - POST /internal/knowledge/answer: LLM reranking top 24, chọn tối đa 6 đoạn, trả lời có trích dẫn đã kiểm tra.
 
 Chatbot dành cho admin và giảng viên; sinh viên không được truy cập. Người dùng chỉ chat, hệ thống tự lọc tài liệu. Xem [luồng tìm kiếm và trích dẫn](../../docs/KNOWLEDGE_CHAT.md).
-Phân loại và gap analysis chưa được triển khai. Curriculum không có AI trong phạm vi chung.
+SV4 (AI SAR check, mã ở [modules/sv4/accreditation/ai](../../modules/sv4/accreditation/ai)), cũng yêu cầu `X-Service-Key`:
+
+- GET /internal/accreditation/configuration: LLM đã cấu hình chưa, model và phiên bản prompt.
+- POST /internal/accreditation/sar/outline: multipart SAR + bộ tiêu chí; mục lục của SAR (bookmark, kiểu Heading, số mục) kèm gợi ý chỗ trong AUN-QA; không LLM.
+- POST /internal/accreditation/sar/cut: multipart SAR + mục lục đã xác nhận; cắt thành đoạn văn, bảng và hình theo từng tiêu chí; không LLM (trang scan được OCR bằng bước trích văn bản của SV5).
+- POST /internal/accreditation/sar/claims: tách claim của một phần SAR bằng LLM, chỉ giữ claim có câu trích nguyên văn.
+
+Phân loại minh chứng và gap analysis chưa được triển khai. Curriculum không có AI trong phạm vi chung.
