@@ -1,0 +1,174 @@
+/* Accreditation dossier. Colours come from the app tokens; gap states reuse the semantic palette. */
+.status.status--gap-covered { color: var(--success); background: var(--success-soft); }
+.status.status--gap-sar_only { color: var(--warning); background: var(--warning-soft); }
+.status.status--gap-data_only { color: var(--info); background: var(--info-soft); }
+.status.status--gap-empty { color: var(--danger); background: var(--danger-soft); }
+.status.status--exp-present, .status.status--claim-accepted, .status.status--ev-active { color: var(--success); background: var(--success-soft); }
+.status.status--exp-missing, .status.status--claim-rejected, .status.status--sar-failed { color: var(--danger); background: var(--danger-soft); }
+.status.status--exp-manual, .status.status--ev-superseded, .status.status--ev-disabled { color: var(--muted); background: var(--bubble); }
+.status.status--claim-proposed, .status.status--ev-temporary, .status.status--sar-outlined, .status.status--conf-low { color: var(--warning); background: var(--warning-soft); }
+.status.status--sar-uploaded, .status.status--sar-cutting, .status.status--sar-extracting, .status.status--claims-queued, .status.status--claims-running { color: var(--info); background: var(--info-soft); }
+.status.status--sar-sectioned, .status.status--claims-done, .status.status--conf-high { color: var(--success); background: var(--success-soft); }
+.status.status--claims-failed { color: var(--danger); background: var(--danger-soft); }
+.status.status--kind { color: var(--domain, var(--ink-soft)); background: var(--domain-soft, var(--bubble)); }
+
+.dossier-summary { display: grid; grid-template-columns: minmax(180px, 1.2fr) repeat(4, minmax(110px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.dossier-summary > div { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.dossier-summary dt { color: var(--muted); font-size: var(--text-sm); }
+.dossier-summary dd { margin: 4px 0 0; font-family: var(--font-serif); font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
+.dossier-progress { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--bubble); overflow: hidden; }
+.dossier-progress span { display: block; height: 100%; background: var(--success); }
+.dossier-note { margin: 0 0 16px; color: var(--ink-soft); font-size: var(--text-sm); }
+.dossier-criterion { margin: 0 0 28px; }
+.dossier-criterion > h2 { margin: 0 0 10px; font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 500; }
+.dossier-criterion details { margin: 8px 0 0; color: var(--ink-soft); font-size: var(--text-sm); }
+.dossier-criterion summary { cursor: pointer; color: var(--muted); }
+.dossier-expectations { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+.dossier-expectations li { display: inline-flex; align-items: center; gap: 6px; }
+.dossier-table td.dossier-statement { max-width: 520px; color: var(--ink-soft); }
+.dossier-table a.dossier-code { font-weight: 600; white-space: nowrap; }
+.dossier-claim { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.dossier-claim header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dossier-claim p { margin: 6px 0; overflow-wrap: anywhere; }
+.dossier-claim blockquote { margin: 8px 0; padding: 6px 10px; border-left: 3px solid var(--line-strong); color: var(--ink-soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.dossier-claim ul, .dossier-suggestions { margin: 6px 0 0; padding-left: 18px; font-size: var(--text-sm); }
+.dossier-claim li { margin: 4px 0; }
+.dossier-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.dossier-tag { padding: 1px 7px; border-radius: 10px; background: var(--bubble); color: var(--ink-soft); font-size: var(--text-xs); }
+.dossier-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+/* Reading one SAR section: whole paragraphs at a comfortable measure, cited evidence codes marked. */
+.dialog.dialog--reader { width: min(960px, 100%); }
+.dossier-reader__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 12px; }
+.dossier-reader { max-width: 72ch; color: var(--ink); font-size: var(--text-base); line-height: 1.7; }
+.dossier-reader p { margin: 0 0 0.9em; overflow-wrap: anywhere; }
+.dossier-cite { padding: 0 4px; border-radius: 4px; background: var(--domain-accreditation-soft); color: var(--domain-accreditation); font-size: 0.92em;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.dossier-figures { margin-left: 6px; }
+.dossier-pdf { display: block; width: 100%; height: min(75vh, 900px); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-subtle); }
+.dossier-sar-part__preview { color: var(--ink-soft); }
+.dossier-block-table { margin: 0 0 1.2em; }
+.dossier-block-table .dossier-block-figure { margin-bottom: 0.4em; }
+.dossier-block-figure { margin: 0 0 1.2em; }
+.dossier-block-figure figcaption { margin-top: 4px; color: var(--muted); font-size: var(--text-sm); }
+.dossier-sar-table th, .dossier-sar-table td { font-size: var(--text-sm); vertical-align: top; }
+.dossier-outline__open td { background: var(--warning-soft); }
+.dossier-outline select { max-width: 340px; }
+.dossier-check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-sm); }
+.dossier-image { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto 12px; border-radius: var(--radius-sm); background: var(--surface-subtle); object-fit: contain; }
+.dossier-payload { max-height: 60vh; overflow: auto; padding: 10px; border-radius: 6px; background: var(--surface-subtle); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dossier-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 0 14px; }
+.dossier-filters label { display: flex; flex-direction: column; gap: 4px; min-width: 150px; color: var(--muted); font-size: var(--text-sm); }
+.dossier-form select[multiple] { min-height: 160px; }
+.link-button { padding: 0; border: 0; background: none; color: var(--accent-strong); cursor: pointer; font: inherit; text-decoration: underline; }
+
+@media (max-width: 720px) {
+  .dossier-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dossier-summary > div:first-child { grid-column: 1 / -1; }
+  .dossier-table td.dossier-statement { max-width: 240px; }
+}
+.dossier-criterion > h2 .status { margin-left: 6px; font-family: var(--font-sans); font-size: var(--text-xs); vertical-align: middle; }
+.dossier-detail { margin-top: 28px; }
+
+/* One requirement: SAR claims on the left, its evidence on the right; one column on narrow screens. */
+.dossier-split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 20px; align-items: start; margin: 0 0 28px; }
+.dossier-panel { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.dossier-panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.dossier-panel__head h2 { margin: 0; font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 500; }
+.dossier-panel__empty { margin: 0; padding: 14px; color: var(--muted); font-size: var(--text-sm); }
+.dossier-panel__hint { margin: 8px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
+.dossier-panel .empty-state { margin: 14px; }
+.dossier-count { margin-left: 2px; color: var(--muted); font-family: var(--font-sans); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+
+.dossier-segments { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: var(--radius-sm); background: var(--bubble); }
+.dossier-segments button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: var(--text-sm); }
+.dossier-segments button:hover { color: var(--ink); }
+.dossier-segments button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+
+.dossier-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--surface-subtle); }
+.dossier-bulk__actions { display: flex; gap: 6px; }
+
+.dossier-claims { margin: 0; padding: 0; list-style: none; }
+.dossier-claim-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.dossier-claim-row:last-child { border-bottom: 0; }
+.dossier-claim-row > input[type="checkbox"] { width: 16px; height: 16px; margin: 3px 0 0; }
+.dossier-claim-row__text { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.dossier-claim-row--rejected .dossier-claim-row__text { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.dossier-claim-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.dossier-claim-row__quote { margin-top: 6px; }
+.dossier-claim-row__quote summary { width: max-content; color: var(--muted); cursor: pointer; font-size: var(--text-xs); }
+.dossier-claim-row__quote blockquote { margin: 6px 0 0; padding: 4px 10px; border-left: 3px solid var(--line-strong); color: var(--ink-soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.dossier-claim-row__side { display: flex; align-items: flex-start; gap: 4px; }
+.dossier-claim-row__side .status { margin: 4px 4px 0 0; }
+
+.dossier-icon-button { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-soft); cursor: pointer; font-size: var(--text-base); line-height: 1; }
+.dossier-icon-button:disabled { cursor: default; opacity: 0.5; }
+.dossier-icon-button:hover:not(:disabled) { color: var(--ink); background: var(--surface-subtle); }
+.dossier-icon-button--accept:hover:not(:disabled) { color: var(--success); background: var(--success-soft); border-color: currentColor; }
+.dossier-icon-button--reject:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); border-color: currentColor; }
+
+.dossier-ev-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 8px; border-radius: 10px; font-size: var(--text-xs); line-height: 1.6; overflow-wrap: anywhere; }
+.dossier-ev-chip--missing { color: var(--warning); background: var(--warning-soft); }
+.dossier-ev-chip--ok { color: var(--success); background: var(--success-soft); }
+.dossier-ev-chip--pending { color: var(--info); background: var(--info-soft); }
+.dossier-ev-chip--other { color: var(--ink-soft); background: var(--bubble); }
+.dossier-ev-chip .link-button { font-size: inherit; }
+
+.dossier-ev-group { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.dossier-ev-group:last-child { border-bottom: 0; }
+.dossier-ev-group h3 { margin: 0 0 8px; color: var(--muted); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.dossier-ev-group .dossier-panel__empty { padding: 0; }
+.dossier-ev-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.dossier-ev-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: start; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.dossier-ev-item strong { font-weight: 600; }
+.dossier-ev-item--expectation { grid-template-columns: auto minmax(0, 1fr); color: var(--ink-soft); }
+.dossier-ev-item--expectation .status { margin: 1px 0 0; }
+.dossier-ev-item__meta { color: var(--muted); font-size: var(--text-xs); }
+.dossier-ev-item__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; font-size: var(--text-xs); }
+.dossier-ev-mark { color: var(--muted); text-align: center; line-height: 1.5; }
+.dossier-ev-mark--ok { color: var(--success); }
+.dossier-ev-mark--missing { color: var(--warning); }
+.dossier-ev-history { color: var(--ink-soft); font-size: var(--text-sm); }
+.dossier-ev-history summary { color: var(--muted); cursor: pointer; }
+
+/* Tab "Cần bổ sung": codes the SAR cites without a file. */
+.dossier-missing-table__code { font-weight: 600; white-space: nowrap; }
+.dossier-missing-table__text { max-width: 560px; color: var(--ink-soft); font-size: var(--text-sm); }
+.dossier-filters > .muted-text { align-self: center; font-size: var(--text-sm); }
+
+@media (max-width: 1100px) {
+  .dossier-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* AI SAR check against the rubric */
+.status.status--finding-addressed, .status.status--check-done { color: var(--success); background: var(--success-soft); }
+.status.status--finding-partial, .status.status--finding-unclear { color: var(--warning); background: var(--warning-soft); }
+.status.status--finding-missing, .status.status--check-failed, .status.status--check-no_section { color: var(--danger); background: var(--danger-soft); }
+.status.status--check-running { color: var(--info); background: var(--info-soft); }
+.dossier-rubric { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.dossier-rubric > h3 { margin: 0 0 6px; font-size: var(--text-base); }
+.dossier-rubric__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--muted); font-size: var(--text-sm); }
+.dossier-rubric__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dossier-rubric__item { padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+.dossier-rubric__item--addressed { border-left-color: var(--success); }
+.dossier-rubric__item--partial, .dossier-rubric__item--unclear { border-left-color: var(--warning); }
+.dossier-rubric__item--missing { border-left-color: var(--danger); }
+.dossier-rubric__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.dossier-rubric__code { font-variant-numeric: tabular-nums; font-weight: 600; }
+.dossier-rubric__text { flex: 1 1 260px; }
+.dossier-rubric__why { margin: 4px 0 0; color: var(--ink-soft); font-size: var(--text-sm); }
+.dossier-rubric__quotes { margin: 6px 0 0; padding-left: 18px; font-size: var(--text-sm); }
+.dossier-rubric__quotes li { margin: 2px 0; }
+.dossier-rubric__review { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--text-sm); }
+.dossier-rubric__review select { flex: 0 0 auto; width: auto; min-width: 150px; }
+.dossier-rubric__review input { flex: 1 1 260px; width: auto; min-width: 0; }
+.dossier-block--focus { outline: 3px solid var(--warning); outline-offset: 4px; border-radius: 4px; background: var(--warning-soft); }
+.dossier-ai-box { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-subtle); }
+.dossier-ai-box h3 { margin: 12px 0 6px; font-size: var(--text-sm); }
+.dossier-ai-box__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 6px; }
+.dossier-ai-box__summary { margin: 4px 0 8px; padding: 6px 10px; border-left: 3px solid var(--line-strong); color: var(--ink); }
+.dossier-matches { margin: 6px 0 12px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.dossier-matches li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: var(--text-sm); }
+.status.status--kb-ready { color: var(--success); background: var(--success-soft); }
+.status.status--kb-queued, .status.status--kb-processing, .status.status--kb-uploaded { color: var(--info); background: var(--info-soft); }
+.status.status--kb-failed { color: var(--danger); background: var(--danger-soft); }
+.status.status--kb-disabled { color: var(--muted); background: var(--bubble); }

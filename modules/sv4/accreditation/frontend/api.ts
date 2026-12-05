@@ -2,7 +2,24 @@ import { apiBaseUrl } from "../../../../shared/frontend/api-config";
 import { authenticatedFetch } from "../../../../shared/frontend/auth-client";
 import type {
   AccreditationProblem,
+  AiUsageSummary,
+  AnalyzeAllResult,
+  ClaimStatus,
+  DocType,
+  RequirementCheck,
+  ReviewerFindingStatus,
   CreateFrameworkInput,
+  Evidence,
+  EvidenceExpectation,
+  EvidenceFilter,
+  GapReport,
+  GenerateLmsInput,
+  OutlineKind,
+  SarClaim,
+  SarDocument,
+  SarOutlineNode,
+  SarSection,
+  SuggestionResult,
   CriterionInput,
   DirectoryProgram,
   DirectoryUniversity,
@@ -30,13 +47,14 @@ export class AccreditationApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function send(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await authenticatedFetch(`${apiBaseUrl}${path}`, {
       ...init,
       headers: {
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        // Multipart bodies set their own boundary header.
+        ...(init?.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
         ...init?.headers,
       },
     });
@@ -53,8 +71,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       problem.code,
     );
   }
+  return response;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
   if (response.status === 204) return undefined as T;
   return await response.json() as T;
+}
+
+function form(values: Record<string, string | Blob | null | undefined>) {
+  const data = new FormData();
+  Object.entries(values).forEach(([key, value]) => { if (value !== null && value !== undefined && value !== "") data.set(key, value); });
+  return data;
 }
 
 function query(values: Record<string, string | undefined>) {
@@ -113,4 +142,87 @@ export const accreditationApi = {
     request<FrameworkSummary>(`${base}/frameworks/${id}/publish`, { method: "POST" }),
   retireFramework: (id: number) =>
     request<FrameworkSummary>(`${base}/frameworks/${id}/retire`, { method: "POST" }),
+  evidenceExpectations: (frameworkId: number) =>
+    request<EvidenceExpectation[]>(`${base}/frameworks/${frameworkId}/evidence-expectations`),
+};
+
+const round = (id: number) => `${base}/accreditations/${id}`;
+
+// Evidence dossier of one accreditation round: gap analysis, SAR claims and the evidence store.
+export const dossierApi = {
+  // A dossier lives on an accreditation round: starting one opens a round "in progress" from today under the
+  // latest published AUN-QA programme framework. It becomes a result only when the school records one.
+  startSelfAssessment: async (programId: number) => {
+    const frameworks = (await accreditationApi.listFrameworks("published"))
+      .filter((f) => f.assessmentLevel === "programme")
+      .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+    if (!frameworks.length) throw new AccreditationApiError("Chưa có bộ tiêu chí AUN-QA nào được công bố.", 409);
+    return accreditationApi.createProgramAccreditation(programId, {
+      frameworkId: frameworks[0].id, status: "in_progress", assessedOn: new Date().toLocaleDateString("sv-SE"),
+      validUntil: null, verdictRating: null, note: "Hồ sơ tự đánh giá AUN-QA",
+    });
+  },
+  gap: (id: number) => request<GapReport>(`${round(id)}/gap`),
+  suggestions: (id: number, requirementId: number) =>
+    request<SuggestionResult>(`${round(id)}/requirements/${requirementId}/suggestions`, { method: "POST" }),
+
+  sars: (id: number) => request<SarDocument[]>(`${round(id)}/sars`),
+  sar: (id: number, sarId: number) => request<SarDocument>(`${round(id)}/sars/${sarId}`),
+  uploadSar: (id: number, file: File, title: string) =>
+    request<SarDocument>(`${round(id)}/sars`, { method: "POST", body: form({ file, title }) }),
+  processSar: (id: number, sarId: number) => request<SarDocument>(`${round(id)}/sars/${sarId}/process`, { method: "POST" }),
+  sarSections: (id: number, sarId: number) => request<SarSection[]>(`${round(id)}/sars/${sarId}/sections`),
+  sarSection: (id: number, sarId: number, sectionId: number) => request<SarSection>(`${round(id)}/sars/${sarId}/sections/${sectionId}`),
+  sarOriginal: async (id: number, sarId: number) => (await send(`${round(id)}/sars/${sarId}/original`)).blob(),
+  sarBlockImage: async (id: number, sarId: number, blockId: number) => (await send(`${round(id)}/sars/${sarId}/blocks/${blockId}/image`)).blob(),
+  analyzeSection: (id: number, sarId: number, sectionId: number) =>
+    request<SarSection>(`${round(id)}/sars/${sarId}/sections/${sectionId}/analyze`, { method: "POST" }),
+  outline: (id: number, sarId: number) => request<SarOutlineNode[]>(`${round(id)}/sars/${sarId}/outline`),
+  mapNode: (id: number, sarId: number, nodeId: number, place: { kind: OutlineKind; criterionId?: number | null; requirementId?: number | null }) =>
+    request<SarOutlineNode>(`${round(id)}/sars/${sarId}/outline/${nodeId}`, { method: "PUT", body: JSON.stringify(place) }),
+  acceptSuggestions: (id: number, sarId: number, minConfidence?: number) =>
+    request<SarOutlineNode[]>(`${round(id)}/sars/${sarId}/outline/accept`, { method: "POST", body: JSON.stringify({ minConfidence: minConfidence ?? null }) }),
+  confirmOutline: (id: number, sarId: number) => request<SarDocument>(`${round(id)}/sars/${sarId}/outline/confirm`, { method: "POST" }),
+  reopenOutline: (id: number, sarId: number) => request<SarDocument>(`${round(id)}/sars/${sarId}/outline/reopen`, { method: "POST" }),
+  sarClaims: (id: number, sarId: number, requirementId?: number, status?: string) =>
+    request<SarClaim[]>(`${round(id)}/sars/${sarId}/claims?${query({ requirementId: requirementId ? String(requirementId) : undefined, status })}`),
+  reviewClaim: (id: number, sarId: number, claimId: number, status: ClaimStatus) =>
+    request<SarClaim>(`${round(id)}/sars/${sarId}/claims/${claimId}/review`, { method: "POST", body: JSON.stringify({ status }) }),
+  // AI SAR check against the rubric (runs with the claims of each analysed section).
+  analyzeAll: (id: number, sarId: number) => request<AnalyzeAllResult>(`${round(id)}/sars/${sarId}/analyze-all`, { method: "POST" }),
+  checks: (id: number, sarId: number, requirementId?: number) =>
+    request<RequirementCheck[]>(`${round(id)}/sars/${sarId}/checks?${query({ requirementId: requirementId ? String(requirementId) : undefined })}`),
+  reviewFinding: (id: number, sarId: number, findingId: number, status: ReviewerFindingStatus | null, note: string | null) =>
+    request<RequirementCheck>(`${round(id)}/sars/${sarId}/findings/${findingId}/review`, { method: "PUT", body: JSON.stringify({ status, note }) }),
+  checksCsv: async (id: number, sarId: number) => (await send(`${round(id)}/sars/${sarId}/checks/export?format=csv`)).blob(),
+  aiUsage: (id: number) => request<AiUsageSummary[]>(`${round(id)}/ai-usage`),
+
+  evidences: (id: number, filter: EvidenceFilter) => request<PagedResult<Evidence>>(`${round(id)}/evidences?${query({
+    q: filter.q, kind: filter.kind || undefined, status: filter.status, code: filter.code, page: filter.page ? String(filter.page) : undefined,
+    docType: filter.docType || undefined,
+    requirementId: filter.requirementId ? String(filter.requirementId) : undefined,
+    programCourseId: filter.programCourseId ? String(filter.programCourseId) : undefined })}`),
+  evidence: (id: number, evidenceId: number) => request<Evidence>(`${round(id)}/evidences/${evidenceId}`),
+  uploadEvidence: (id: number, input: { file: File; title: string; code: string; summary: string; requirementIds: number[] }) =>
+    request<Evidence>(`${round(id)}/evidences/documents`, { method: "POST", body: form({
+      file: input.file, title: input.title, code: input.code, summary: input.summary, requirementIds: input.requirementIds.join(",") }) }),
+  // docType: undefined keeps the type, "" clears it.
+  updateEvidence: (id: number, evidenceId: number, input: { title: string; code: string | null; summary: string | null; docType?: DocType | "" }) =>
+    request<Evidence>(`${round(id)}/evidences/${evidenceId}`, { method: "PUT", body: JSON.stringify(input) }),
+  analyzeEvidence: (id: number, evidenceId: number) => request<Evidence>(`${round(id)}/evidences/${evidenceId}/analyze`, { method: "POST" }),
+  disableEvidence: (id: number, evidenceId: number) => request<void>(`${round(id)}/evidences/${evidenceId}/disable`, { method: "POST" }),
+  generateLms: (id: number, input: GenerateLmsInput) =>
+    request<Evidence>(`${round(id)}/evidences/lms`, { method: "POST", body: JSON.stringify(input) }),
+  payload: (id: number, evidenceId: number) => request<unknown>(`${round(id)}/evidences/${evidenceId}/payload`),
+  original: async (id: number, evidenceId: number) => (await send(`${round(id)}/evidences/${evidenceId}/original`)).blob(),
+  linkRequirement: (id: number, evidenceId: number, requirementId: number) =>
+    request<Evidence>(`${round(id)}/evidences/${evidenceId}/requirements/${requirementId}`, { method: "PUT" }),
+  confirmRequirement: (id: number, evidenceId: number, requirementId: number) =>
+    request<Evidence>(`${round(id)}/evidences/${evidenceId}/requirements/${requirementId}/confirm`, { method: "POST" }),
+  unlinkRequirement: (id: number, evidenceId: number, requirementId: number) =>
+    request<Evidence>(`${round(id)}/evidences/${evidenceId}/requirements/${requirementId}`, { method: "DELETE" }),
+  confirmClaim: (id: number, evidenceId: number, claimId: number) =>
+    request<Evidence>(`${round(id)}/evidences/${evidenceId}/claims/${claimId}/confirm`, { method: "POST" }),
+  unlinkClaim: (id: number, evidenceId: number, claimId: number) =>
+    request<Evidence>(`${round(id)}/evidences/${evidenceId}/claims/${claimId}`, { method: "DELETE" }),
 };

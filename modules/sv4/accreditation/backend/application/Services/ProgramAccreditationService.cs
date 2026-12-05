@@ -86,11 +86,13 @@ public sealed class ProgramAccreditationService(
     }
 
     // An accreditation still in force outranks a newer self-assessment; otherwise the latest round stands.
+    // A round still in progress is no result: it stands only while the programme has nothing else.
     private async Task<Dictionary<long, ProgramAccreditationResponse>> StandingAsync(long[] programIds, CancellationToken ct)
     {
         if (programIds.Length == 0) return [];
         return (await repository.ListAsync(programIds, ct)).Select(Response).GroupBy(a => a.ProgramId).ToDictionary(group => group.Key, group =>
             group.OrderByDescending(a => a.EffectiveStatus == ProgramAccreditationRules.Accredited)
+                .ThenByDescending(a => a.Status != ProgramAccreditationRules.InProgress)
                 .ThenByDescending(a => a.AssessedOn).ThenByDescending(a => a.Id).First());
     }
 
@@ -102,6 +104,11 @@ public sealed class ProgramAccreditationService(
         if (request.AssessedOn is null) errors["assessedOn"] = ["Nhập ngày đánh giá."];
         if (request.ValidUntil is { } until && request.AssessedOn is { } assessed && until < assessed) errors["validUntil"] = ["Ngày hết hiệu lực phải sau ngày đánh giá."];
         if (request.VerdictRating is < 1 or > 7) errors["verdictRating"] = ["Mức kết luận nằm trong thang 1–7."];
+        if (status == ProgramAccreditationRules.InProgress)
+        {
+            if (request.ValidUntil is not null) errors["validUntil"] = ["Đợt đang tự đánh giá chưa có ngày hết hiệu lực."];
+            if (request.VerdictRating is not null) errors["verdictRating"] = ["Đợt đang tự đánh giá chưa có mức kết luận."];
+        }
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         if (note?.Length > MaxNoteLength) errors["note"] = [$"Ghi chú không vượt quá {MaxNoteLength} ký tự."];
 

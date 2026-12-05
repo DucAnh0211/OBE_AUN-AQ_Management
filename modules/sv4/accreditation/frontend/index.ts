@@ -1,6 +1,6 @@
 import type { FrontendModuleDefinition } from "../../../../shared/frontend/module";
 
-export { AccreditationApiError, accreditationApi } from "./api";
+export { AccreditationApiError, accreditationApi, dossierApi } from "./api";
 export type * from "./types";
 
 export const accreditationFrontend: FrontendModuleDefinition = {

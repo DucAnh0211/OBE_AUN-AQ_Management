@@ -10,6 +10,7 @@ import {
 } from "../../../../modules/sv4/accreditation/frontend";
 import { useAuth } from "../auth/AuthContext";
 import { DialogFrame, useConfirmDialog } from "../components/Dialogs";
+import { DossierProgramsPanel } from "../../../../modules/sv4/accreditation/frontend/pages/DossierProgramsPanel";
 
 const statusLabels: Record<FrameworkStatus, string> = {
   draft: "Bản nháp",
@@ -138,7 +139,8 @@ function ImportFrameworkDialog({ onClose, onImported }: {
 
 export function AccreditationFrameworksPage() {
   const { user } = useAuth();
-  const isAdmin = (user?.role === "admin" || user?.role === "school_admin");
+  // The AUN-QA catalogue is shared by every school; only the global admin edits it.
+  const isAdmin = user?.role === "admin";
   const navigate = useNavigate();
   const [frameworks, setFrameworks] = useState<FrameworkSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -195,9 +197,11 @@ export function AccreditationFrameworksPage() {
 
   return <section className="admin-page">
     <header className="workspace-heading">
-      <div><h1>Bộ tiêu chí AUN-QA</h1><p>Quản lý phiên bản khung đánh giá, tiêu chuẩn và các yêu cầu ở cấp chương trình.</p></div>
+      <div><h1>Kiểm định AUN-QA</h1><p>Hồ sơ kiểm định của từng chương trình và bộ tiêu chí AUN-QA dùng chung (tiêu chuẩn, yêu cầu ở cấp chương trình).</p></div>
       {isAdmin && <div className="admin-heading__actions"><button className="button button--ghost" type="button" onClick={() => setDialog("import")}>Nhập JSON</button><button className="button button--primary" type="button" onClick={() => setDialog("create")}>Tạo phiên bản</button></div>}
     </header>
+
+    {user?.role !== "student" && <DossierProgramsPanel />}
 
     {error && <div className="alert alert--error" role="alert"><span>{error}</span><button className="button button--small button--ghost" type="button" onClick={() => void load()}>Thử lại</button></div>}
     {success && <div className="alert alert--success" role="status">{success}</div>}

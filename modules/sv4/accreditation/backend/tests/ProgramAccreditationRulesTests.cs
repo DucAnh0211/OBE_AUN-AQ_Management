@@ -20,6 +20,7 @@ public sealed class ProgramAccreditationRulesTests
     }
 
     [Theory]
+    [InlineData(ProgramAccreditationRules.InProgress)]
     [InlineData(ProgramAccreditationRules.SelfAssessed)]
     [InlineData(ProgramAccreditationRules.NotMet)]
     public void Only_accredited_records_can_expire(string status)

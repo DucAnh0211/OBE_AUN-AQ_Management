@@ -1,5 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { accreditationApi } from "../../../../modules/sv4/accreditation/frontend";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { accreditationApi, dossierApi } from "../../../../modules/sv4/accreditation/frontend";
 import type { AccreditationStatus, EffectiveAccreditationStatus, FrameworkSummary, ProgramAccreditation } from "../../../../modules/sv4/accreditation/frontend/types";
 import { useConfirmDialog } from "../components/Dialogs";
 import { Alert, Dialog, errorInfo, FieldError, formatDay } from "./ui";
@@ -7,11 +9,12 @@ import { Alert, Dialog, errorInfo, FieldError, formatDay } from "./ui";
 const statusLabels: Record<EffectiveAccreditationStatus, string> = {
   accredited: "Đã kiểm định",
   expired: "Hết hiệu lực",
+  in_progress: "Đang tự đánh giá",
   self_assessed: "Đã tự đánh giá",
   not_met: "Chưa đạt",
 };
 
-const recordedStatuses: AccreditationStatus[] = ["accredited", "self_assessed", "not_met"];
+const recordedStatuses: AccreditationStatus[] = ["accredited", "self_assessed", "not_met", "in_progress"];
 
 // The seven verdict terms exactly as named by the AUN-QA Guide v4.0, printed page 57.
 const verdicts = [
@@ -49,6 +52,7 @@ function AccreditationForm({ programId, state, onClose, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Record<string, string[]>>({});
+  const inProgress = status === "in_progress";
 
   useEffect(() => {
     let disposed = false;
@@ -69,8 +73,9 @@ function AccreditationForm({ programId, state, onClose, onSaved }: {
       frameworkId: frameworkId ? Number(frameworkId) : null,
       status,
       assessedOn: assessedOn || null,
-      validUntil: validUntil || null,
-      verdictRating: verdictRating ? Number(verdictRating) : null,
+      // A round in progress has no result yet: no validity, no verdict.
+      validUntil: inProgress ? null : validUntil || null,
+      verdictRating: inProgress || !verdictRating ? null : Number(verdictRating),
       note: note.trim() || null,
     };
     try {
@@ -107,18 +112,18 @@ function AccreditationForm({ programId, state, onClose, onSaved }: {
           <FieldError errors={fields.status} />
         </label>
         <label>
-          <span>Ngày đánh giá</span>
+          <span>{inProgress ? "Ngày bắt đầu" : "Ngày đánh giá"}</span>
           <input type="date" value={assessedOn} onChange={(event) => setAssessedOn(event.target.value)} disabled={saving} required />
           <FieldError errors={fields.assessedOn} />
         </label>
         <label>
           <span>Hiệu lực đến (nếu có)</span>
-          <input type="date" value={validUntil} onChange={(event) => setValidUntil(event.target.value)} disabled={saving} />
+          <input type="date" value={inProgress ? "" : validUntil} onChange={(event) => setValidUntil(event.target.value)} disabled={saving || inProgress} />
           <FieldError errors={fields.validUntil} />
         </label>
         <label>
           <span>Mức kết luận (nếu có)</span>
-          <select value={verdictRating} onChange={(event) => setVerdictRating(event.target.value)} disabled={saving}>
+          <select value={inProgress ? "" : verdictRating} onChange={(event) => setVerdictRating(event.target.value)} disabled={saving || inProgress}>
             <option value="">Không ghi nhận</option>
             {verdicts.map((label, index) => <option key={label} value={index + 1}>{index + 1} · {label}</option>)}
           </select>
@@ -140,6 +145,16 @@ function AccreditationForm({ programId, state, onClose, onSaved }: {
 
 export function ProgramAccreditationPanel({ programId, isAdmin }: { programId: number; isAdmin: boolean }) {
   const { confirm, confirmationDialog } = useConfirmDialog();
+  // The evidence dossier of a round is for staff; students only see the result.
+  const staff = useAuth().user?.role !== "student";
+  const navigate = useNavigate();
+  const [starting, setStarting] = useState(false);
+
+  async function start() {
+    setStarting(true); setError("");
+    try { navigate(`/accreditation/rounds/${(await dossierApi.startSelfAssessment(programId)).id}`); }
+    catch (caught) { setError(errorInfo(caught).message); setStarting(false); }
+  }
   const [records, setRecords] = useState<ProgramAccreditation[] | null>(null);
   const [error, setError] = useState("");
   const [dialog, setDialog] = useState<FormState | null>(null);
@@ -178,11 +193,16 @@ export function ProgramAccreditationPanel({ programId, isAdmin }: { programId: n
         {isAdmin && <button className="button button--small button--secondary" onClick={() => setDialog({ mode: "create" })}>Ghi nhận kết quả</button>}
       </div>
       {error && <Alert message={error} onRetry={() => void load()} />}
-      {records && records.length === 0 && <p className="muted-text">Chương trình này chưa có kết quả kiểm định được ghi nhận.</p>}
+      {records && records.length === 0 && <div className="empty-state">
+        <span>Chương trình này chưa có đợt kiểm định nào.</span>
+        {isAdmin && <button className="button button--primary" disabled={starting} onClick={() => void start()}>
+          {starting ? "Đang tạo hồ sơ…" : "Bắt đầu tự đánh giá AUN-QA"}</button>}
+        {isAdmin && <span className="muted-text">Mở một đợt "Đang tự đánh giá" từ hôm nay theo bộ AUN-QA đã công bố để tải SAR, minh chứng. Khi có kết quả, bấm Sửa để ghi nhận.</span>}
+      </div>}
       {records && records.length > 0 && (
         <div className="data-table-wrap">
           <table className="data-table">
-            <thead><tr><th>Kết quả</th><th>Bộ tiêu chí</th><th>Ngày đánh giá</th><th>Hiệu lực đến</th><th>Mức kết luận</th><th>Ghi chú</th>{isAdmin && <th className="align-right">Thao tác</th>}</tr></thead>
+            <thead><tr><th>Kết quả</th><th>Bộ tiêu chí</th><th>Ngày đánh giá</th><th>Hiệu lực đến</th><th>Mức kết luận</th><th>Ghi chú</th>{(isAdmin || staff) && <th className="align-right">Thao tác</th>}</tr></thead>
             <tbody>{records.map((record) => (
               <tr key={record.id}>
                 <td><AccreditationStatusChip status={record.effectiveStatus} /></td>
@@ -191,9 +211,10 @@ export function ProgramAccreditationPanel({ programId, isAdmin }: { programId: n
                 <td>{formatDay(record.validUntil)}</td>
                 <td>{record.verdictRating ? `${record.verdictRating} · ${verdicts[record.verdictRating - 1]}` : "—"}</td>
                 <td>{record.note ?? "—"}</td>
-                {isAdmin && <td><div className="table-actions">
-                  <button className="button button--small" onClick={() => setDialog({ mode: "edit", record })}>Sửa</button>
-                  <button className="button button--small button--danger" onClick={() => void remove(record)}>Xóa</button>
+                {(isAdmin || staff) && <td><div className="table-actions">
+                  {staff && <Link className="button button--small button--secondary" to={`/accreditation/rounds/${record.id}`}>Hồ sơ</Link>}
+                  {isAdmin && <button className="button button--small" onClick={() => setDialog({ mode: "edit", record })}>Sửa</button>}
+                  {isAdmin && <button className="button button--small button--danger" onClick={() => void remove(record)}>Xóa</button>}
                 </div></td>}
               </tr>
             ))}</tbody>

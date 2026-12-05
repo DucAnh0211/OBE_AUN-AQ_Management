@@ -30,5 +30,9 @@ internal sealed class EfProgramAccreditationRepository(AccreditationDbContext db
         {
             throw new AccreditationConflictException("accreditation_round_exists", "Đợt kiểm định này đã được ghi nhận cho CTĐT.");
         }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            throw new AccreditationConflictException("accreditation_has_dossier", "Đợt kiểm định đã có SAR hoặc minh chứng, không thể xóa.");
+        }
     }
 }

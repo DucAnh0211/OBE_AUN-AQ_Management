@@ -1,0 +1,128 @@
+{
+  "FrameworkCode": "AUN-QA-PROGRAMME",
+  "FrameworkVersion": "4.0",
+  "Source": "Guide to AUN-QA Assessment at Programme Level Version 4.0 (October 2020), section 2, 'Sources of Evidence' of each criterion. Titles are verbatim; SourcePage is the printed page number (PDF page minus 2).",
+  "Notes": "Criterion 2 lists 'Curriculum review minutes and documents' and 'Accreditation and benchmarking reports' twice; each is kept once. LmsSource marks the items the academic module can generate; the guide does not say this.",
+  "Criteria": [
+    {
+      "Code": "1",
+      "SourcePage": 18,
+      "Items": [
+        { "Title": "Programme and course specifications", "LmsSource": "plo_catalog" },
+        { "Title": "Course brochure, prospectus, bulletin" },
+        { "Title": "Skills matrix", "LmsSource": "clo_plo_matrix" },
+        { "Title": "Stakeholder input" },
+        { "Title": "University and faculty websites" },
+        { "Title": "Curriculum review minutes and documents" },
+        { "Title": "Accreditation and benchmarking reports" }
+      ]
+    },
+    {
+      "Code": "2",
+      "SourcePage": 22,
+      "Items": [
+        { "Title": "Programme and courses specifications", "LmsSource": "course_list" },
+        { "Title": "Course brochure, prospectus, bulletin" },
+        { "Title": "Skills matrix", "LmsSource": "clo_plo_matrix" },
+        { "Title": "Stakeholder input and feedback" },
+        { "Title": "University and faculty websites" },
+        { "Title": "Curriculum review minutes and documents" },
+        { "Title": "Accreditation and benchmarking reports" },
+        { "Title": "Curriculum map", "LmsSource": "clo_plo_matrix" }
+      ]
+    },
+    {
+      "Code": "3",
+      "SourcePage": 25,
+      "Items": [
+        { "Title": "Educational philosophy" },
+        { "Title": "Evidence of action learning such as project, practical training, assignment, industrial attachment, etc" },
+        { "Title": "Student feedback" },
+        { "Title": "Online learning portal" },
+        { "Title": "Programme and courses specifications", "LmsSource": "course_list" },
+        { "Title": "Internship reports" },
+        { "Title": "Community involvement" },
+        { "Title": "Memorandum of Understanding (MOU)" }
+      ]
+    },
+    {
+      "Code": "4",
+      "SourcePage": 27,
+      "Items": [
+        { "Title": "Sample of in-course assessment, project work, thesis, final examination, etc" },
+        { "Title": "Assessment/Marking rubrics" },
+        { "Title": "Moderation process" },
+        { "Title": "Appeal procedure" },
+        { "Title": "Programme and courses specifications", "LmsSource": "assessment_scheme" },
+        { "Title": "Examination regulations" }
+      ]
+    },
+    {
+      "Code": "5",
+      "SourcePage": 31,
+      "Items": [
+        { "Title": "Manpower plan" },
+        { "Title": "Faculty distribution in terms of age, gender, expertise, etc" },
+        { "Title": "Career and succession plans" },
+        { "Title": "Recruitment criteria" },
+        { "Title": "Staff qualifications" },
+        { "Title": "Training needs analysis" },
+        { "Title": "Training and development plan and budget" },
+        { "Title": "Peer review and appraisal system" },
+        { "Title": "Student feedback" },
+        { "Title": "Award and recognition schemes" },
+        { "Title": "Staff workload" },
+        { "Title": "Organisation chart" },
+        { "Title": "HR policies" },
+        { "Title": "Staff handbook" },
+        { "Title": "Job description" },
+        { "Title": "Employment contract" },
+        { "Title": "Research and publication data" },
+        { "Title": "National and/or professional licence/certificate" }
+      ]
+    },
+    {
+      "Code": "6",
+      "SourcePage": 34,
+      "Items": [
+        { "Title": "Student selection process and criteria" },
+        { "Title": "Trend of student intake" },
+        { "Title": "Credit system" },
+        { "Title": "Student workload" },
+        { "Title": "Student performance report", "LmsSource": "gpa_summary" },
+        { "Title": "Participation in academic and non-academic activities, extracurricular activities, competition, etc" },
+        { "Title": "Mechanisms to report and feedback on student progress" },
+        { "Title": "Provision of student support services at university- and faculty-level" },
+        { "Title": "Coaching, mentoring, and counselling schemes" },
+        { "Title": "Student feedback and course evaluation" }
+      ]
+    },
+    {
+      "Code": "7",
+      "SourcePage": 36,
+      "Items": [
+        { "Title": "List of facilities, equipment, computer hardware and software, etc" },
+        { "Title": "Facility booking, utilisation rate, downtime/uptime, operating hours" },
+        { "Title": "Maintenance plan" },
+        { "Title": "New facilities and upgrading plans" },
+        { "Title": "Safety, health, and environmental policy" },
+        { "Title": "Emergency plan" },
+        { "Title": "Student and staff feedback" },
+        { "Title": "Budget for facilities and infrastructure" }
+      ]
+    },
+    {
+      "Code": "8",
+      "SourcePage": 39,
+      "Items": [
+        { "Title": "Process and indicators for measuring stakeholder satisfaction" },
+        { "Title": "Stakeholder satisfaction trend" },
+        { "Title": "Graduates, alumni, and employer surveys" },
+        { "Title": "Press reports" },
+        { "Title": "Employment surveys" },
+        { "Title": "Employment statistics" },
+        { "Title": "Employer feedback" }
+      ]
+    }
+  ]
+}

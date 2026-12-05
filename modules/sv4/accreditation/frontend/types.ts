@@ -109,7 +109,7 @@ export type AccreditationProblem = {
   errors?: Record<string, string[]>;
 };
 
-export type AccreditationStatus = "self_assessed" | "accredited" | "not_met";
+export type AccreditationStatus = "in_progress" | "self_assessed" | "accredited" | "not_met";
 export type EffectiveAccreditationStatus = AccreditationStatus | "expired";
 
 export type ProgramAccreditation = {
@@ -149,3 +149,243 @@ export type DirectoryProgram = {
   program: CurriculumProgram;
   accreditation: ProgramAccreditation | null;
 };
+
+// ---- Evidence dossier: three-layer graph (AUN requirement → SAR claim → evidence) ----
+
+export type EvidenceKind = "lms_data" | "document" | "sar_excerpt";
+export type EvidenceStatus = "temporary" | "active" | "superseded" | "disabled";
+export type LmsSource = "plo_catalog" | "clo_plo_matrix" | "course_list" | "assessment_scheme" | "outcome_snapshot" | "gpa_summary";
+
+export type EvidenceRequirementLink = { requirementId: number; requirementCode: string; source: string; confirmed: boolean; confirmedBy: number | null; reason: string | null };
+export type EvidenceClaimLink = { claimId: number; relation: "cited" | "matched" | "excerpt"; source: string; confirmed: boolean; confirmedBy: number | null };
+
+export type Evidence = {
+  id: number;
+  accreditationId: number;
+  code: string | null;
+  title: string;
+  kind: EvidenceKind;
+  status: EvidenceStatus;
+  summary: string | null;
+  documentId: string | null;
+  fileName: string | null;
+  lmsSource: LmsSource | null;
+  sha256: string | null;
+  capturedAt: string | null;
+  originClaimId: number | null;
+  excerptText: string | null;
+  locator: string | null;
+  supersededById: number | null;
+  requirements: EvidenceRequirementLink[];
+  claims: EvidenceClaimLink[];
+  programCourseIds: number[];
+  createdBy: number;
+  createdAt: string;
+  updatedAt: string;
+  // Type chosen by a person; the AI Evidence Assistant's summary and type stay apart until a person takes them over.
+  docType: DocType | null;
+  aiStatus: "done" | "failed" | "skipped" | null;
+  aiSummary: string | null;
+  aiDocType: DocType | null;
+  aiError: string | null;
+  aiModel: string | null;
+  aiAnalyzedAt: string | null;
+  // Knowledge base index of the file (SV4 ingestion, cited by the SV5 chatbot); null when it has no index job.
+  knowledgeStatus: KnowledgeStatus | null;
+};
+
+export type DocType = "decision_regulation" | "programme_spec" | "syllabus" | "meeting_minutes" | "survey_feedback" | "report"
+  | "exam_rubric" | "plan" | "statistics" | "other";
+
+// kind "real" = documents and LMS data, without temporary SAR excerpts.
+export type EvidenceFilter = { q?: string; kind?: EvidenceKind | "real" | ""; status?: string; requirementId?: number; programCourseId?: number; code?: string; page?: number; docType?: DocType | "" };
+
+export type EvidenceExpectation = { id: number; criterionId: number; criterionCode: string; title: string; kind: "document" | "lms_data"; lmsSource: LmsSource | null; sourcePage: number | null; displayOrder: number };
+
+export type SarStatus = "uploaded" | "outlined" | "cutting" | "sectioned" | "extracting" | "failed";
+export type OutlineKind = "requirement" | "criterion" | "merge" | "none";
+export type OutlineSource = "bookmark" | "heading" | "detected";
+export type SectionClaimsStatus = "queued" | "running" | "done" | "failed";
+
+// One entry of the SAR's own outline, with the place the system suggests and the place a person confirmed.
+export type SarOutlineNode = {
+  id: number;
+  ordinal: number;
+  level: number;
+  title: string;
+  locator: string;
+  suggestedKind: OutlineKind;
+  suggestedCriterionId: number | null;
+  suggestedRequirementId: number | null;
+  suggestedCode: string | null;
+  confidence: number;
+  suggestionReason: string | null;
+  kind: OutlineKind | null;
+  criterionId: number | null;
+  requirementId: number | null;
+  code: string | null;
+  reviewedBy: number | null;
+  reviewedAt: string | null;
+};
+
+// Content of a section in reading order; an image is fetched separately.
+export type SarBlock = {
+  id: number;
+  ordinal: number;
+  kind: "text" | "table" | "image";
+  text: string | null;
+  rows: string[][] | null;
+  contentType: string | null;
+  label: string | null;
+  locator: string;
+};
+
+export type SarDocument = {
+  id: number;
+  accreditationId: number;
+  documentId: string;
+  title: string;
+  fileName: string;
+  status: SarStatus;
+  model: string | null;
+  promptVersion: string | null;
+  error: string | null;
+  warning: string | null;
+  attempts: number;
+  outlineSource: OutlineSource | null;
+  nodeCount: number;
+  unreviewedNodeCount: number;
+  sectionCount: number;
+  claimCount: number;
+  proposedClaimCount: number;
+  knowledgeStatus: KnowledgeStatus | null;
+  createdBy: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SarSection = {
+  id: number;
+  criterionCode: string;
+  requirementId: number | null;
+  requirementCode: string | null;
+  heading: string;
+  preview: string;
+  textLength: number;
+  locatorStart: string;
+  locatorEnd: string | null;
+  ordinal: number;
+  claimCount: number;
+  // Images and tables cut out of the section: blocks of their own, not text.
+  figureCount: number;
+  tableCount: number;
+  claimsStatus: SectionClaimsStatus | null;
+  claimsError: string | null;
+  blocks: SarBlock[] | null;
+  text: string | null;
+};
+
+export type ClaimStatus = "proposed" | "accepted" | "rejected";
+export type SarClaimEvidence = { evidenceId: number; kind: EvidenceKind; code: string | null; title: string; status: EvidenceStatus; relation: "cited" | "matched" | "excerpt"; source: string; confirmed: boolean };
+
+export type SarClaim = {
+  id: number;
+  sectionId: number;
+  ordinal: number;
+  text: string;
+  quote: string;
+  requirementCodes: string[];
+  citedCodes: string[];
+  lmsTopics: LmsSource[];
+  status: ClaimStatus;
+  model: string | null;
+  reviewedBy: number | null;
+  evidence: SarClaimEvidence[];
+};
+
+export type GapStatus = "covered" | "sar_only" | "data_only" | "empty";
+
+export type GapRequirement = {
+  id: number;
+  code: string;
+  statement: string;
+  status: GapStatus;
+  claims: number;
+  acceptedClaims: number;
+  documents: number;
+  lmsData: number;
+  excerpts: number;
+  pendingReview: number;
+  rubric: RubricSummary | null;
+};
+
+export type GapExpectation = { id: number; title: string; kind: "document" | "lms_data"; lmsSource: LmsSource | null; sourcePage: number | null; status: "present" | "missing" | "manual" };
+export type GapCriterion = { id: number; code: string; title: string; expectations: GapExpectation[]; requirements: GapRequirement[] };
+
+export type GapSummary = {
+  requirements: number;
+  covered: number;
+  sarOnly: number;
+  dataOnly: number;
+  empty: number;
+  completionRate: number;
+  claims: number;
+  documents: number;
+  lmsData: number;
+  excerpts: number;
+  pendingReview: number;
+  rubricChecked: number;
+  checkpointsTotal: number;
+  checkpointsAddressed: number;
+  checkpointsPartial: number;
+  checkpointsUnclear: number;
+};
+
+export type GapReport = {
+  accreditationId: number;
+  programId: number;
+  programCode: string;
+  programName: string;
+  frameworkId: number;
+  frameworkCode: string;
+  frameworkVersion: string;
+  roundStatus: AccreditationStatus;
+  assessedOn: string;
+  sar: SarDocument | null;
+  summary: GapSummary;
+  criteria: GapCriterion[];
+};
+
+export type EvidenceSuggestion = { title: string; reason: string; kind: "document" | "lms_data"; expectation: string | null };
+export type EvidenceMatch = { evidenceId: number; title: string; reason: string };
+export type SuggestionResult = { model: string; promptVersion: string; suggestions: EvidenceSuggestion[]; matches: EvidenceMatch[] | null };
+
+export type GenerateLmsInput = { source: LmsSource; versionId: number; snapshotId: string | null };
+
+// --- AI SAR check against the rubric: checkpoints split from each requirement, judged by the AI with verbatim quotes.
+export type CheckStatus = "running" | "done" | "failed" | "no_section";
+export type FindingStatus = "addressed" | "partial" | "missing" | "unclear";
+export type ReviewerFindingStatus = "addressed" | "partial" | "missing";
+
+export type RubricSummary = { total: number; addressed: number; partial: number; missing: number; unclear: number; reviewed: number; checkStatus: CheckStatus | null };
+
+export type RubricQuote = { text: string; blockId: number | null; locator: string | null };
+
+export type CheckpointFinding = {
+  id: number; checkpointId: number; code: string; ordinal: number; text: string;
+  aiStatus: FindingStatus; aiRationale: string; quotes: RubricQuote[];
+  reviewerStatus: ReviewerFindingStatus | null; reviewerNote: string | null; reviewedBy: number | null; reviewedAt: string | null;
+  effectiveStatus: FindingStatus;
+};
+
+export type RequirementCheck = {
+  id: number; requirementId: number; requirementCode: string; sectionId: number | null; status: CheckStatus;
+  model: string | null; promptVersion: string | null; rubricVersion: string | null; droppedQuotes: number; error: string | null; updatedAt: string;
+  counts: RubricSummary; findings: CheckpointFinding[];
+};
+
+export type AnalyzeAllResult = { queuedSections: number; noSectionRequirements: number; sar: SarDocument };
+
+export type AiUsageSummary = { operation: "claims" | "rubric" | "evidence" | "suggestions"; model: string; records: number; inputTokens: number; outputTokens: number; calls: number; durationMs: number };
+
+export type KnowledgeStatus = "uploaded" | "queued" | "processing" | "ready" | "failed" | "disabled";

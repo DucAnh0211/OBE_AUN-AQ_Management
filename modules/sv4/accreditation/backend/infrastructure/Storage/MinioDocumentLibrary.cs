@@ -5,15 +5,14 @@ using Minio;
 using Minio.DataModel.Args;
 using ObeAunQa.Modules.Accreditation.Application;
 using ObeAunQa.Modules.Accreditation.Domain.Entities;
+using ObeAunQa.Modules.Accreditation.Domain.Rules;
 
 namespace ObeAunQa.Modules.Accreditation.Infrastructure;
 
-public sealed class MinioDocumentLibrary(AccreditationDbContext db, IOptions<DocumentStorageOptions> options, ObeAunQa.SharedKernel.IAcademicStaffDirectory? staff = null) : IDocumentLibrary
+public sealed class MinioDocumentLibrary(AccreditationDbContext db, IOptions<DocumentStorageOptions> options, ObeAunQa.SharedKernel.IAcademicStaffDirectory? staff = null)
+    : IDocumentLibrary, IEvidenceFileLibrary
 {
     public const int MaxBytes = 20 * 1024 * 1024;
-    private static readonly Dictionary<string, string> Types = new(StringComparer.OrdinalIgnoreCase) {
-        [".pdf"] = "application/pdf", [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        [".txt"] = "text/plain", [".md"] = "text/markdown" };
     private IMinioClient Client()
     {
         var o = options.Value;
@@ -24,7 +23,13 @@ public sealed class MinioDocumentLibrary(AccreditationDbContext db, IOptions<Doc
     }
     private static SourceDocumentInfo Info(SourceDocument d) => new(d.Id, d.Title, d.FileName, d.ContentType,
         d.Size, d.Sha256, d.CreatedBy, d.CreatedAt, d.DisabledAt,d.AccessScope,d.OwnerUserId);
-    public async Task<SourceDocumentInfo> UploadAsync(string title, string fileName, byte[] bytes, long actor, CancellationToken ct, DocumentAccess? access = null)
+    public Task<SourceDocumentInfo> UploadAsync(string title, string fileName, byte[] bytes, long actor, CancellationToken ct, DocumentAccess? access = null) =>
+        StoreAsync(title, fileName, bytes, actor, access, false, ct);
+
+    public Task<SourceDocumentInfo> UploadEvidenceAsync(string title, string fileName, byte[] bytes, long actor, CancellationToken ct) =>
+        StoreAsync(title, fileName, bytes, actor, new DocumentAccess("staff"), true, ct);
+
+    private async Task<SourceDocumentInfo> StoreAsync(string title, string fileName, byte[] bytes, long actor, DocumentAccess? access, bool images, CancellationToken ct)
     {
         access ??= new DocumentAccess("school");
         if(access.Scope is not ("school" or "staff" or "personal") || access.Scope != "personal" && access.OwnerUserId != null)
@@ -35,9 +40,12 @@ public sealed class MinioDocumentLibrary(AccreditationDbContext db, IOptions<Doc
         fileName = Path.GetFileName(fileName.Replace('\\', '/'));
         if (title.Length is < 1 or > 200 || fileName.Length is < 1 or > 240 || fileName.Any(char.IsControl))
             throw new DocumentException(400, "Tên tài liệu (1–200 ký tự) hoặc tên file không hợp lệ.");
-        if (!Types.TryGetValue(Path.GetExtension(fileName), out var contentType))
-            throw new DocumentException(400, "Chỉ hỗ trợ PDF, DOCX, TXT và Markdown.");
+        var extension = Path.GetExtension(fileName);
+        if (!SourceFileTypes.Documents.TryGetValue(extension, out var contentType) && !(images && SourceFileTypes.Images.TryGetValue(extension, out contentType)))
+            throw new DocumentException(400, images ? "Chỉ hỗ trợ PDF, DOCX, TXT, Markdown, JPG, PNG và WebP." : "Chỉ hỗ trợ PDF, DOCX, TXT và Markdown.");
         if (bytes.Length is 0 or > MaxBytes) throw new DocumentException(400, "File phải có dữ liệu và không vượt quá 20 MB.");
+        if (!SourceFileTypes.HasSignature(contentType, bytes))
+            throw new DocumentException(400, "Nội dung file không đúng định dạng ảnh theo đuôi tên file.");
         var d = new SourceDocument { Id = Guid.NewGuid(), Title = title, FileName = fileName, Size = bytes.Length,
             AccessScope=access.Scope, OwnerUserId=access.OwnerUserId, ContentType = contentType, Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
             Bucket = options.Value.Bucket, CreatedBy = actor, CreatedAt = DateTime.UtcNow };
@@ -70,8 +78,10 @@ public sealed class MinioDocumentLibrary(AccreditationDbContext db, IOptions<Doc
         var d = await db.Set<SourceDocument>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
         return d is null ? null : Info(d);
     }
+    // The knowledge base lists what it can read: evidence photos and scans stay out of it.
     public async Task<IReadOnlyList<SourceDocumentInfo>> ListAsync(int page, CancellationToken ct) =>
-        (await db.Set<SourceDocument>().AsNoTracking().OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
+        (await db.Set<SourceDocument>().AsNoTracking().Where(x => !x.ContentType.StartsWith("image/"))
+            .OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
             .Skip((Math.Clamp(page, 1, 100000) - 1) * 20).Take(20).ToArrayAsync(ct)).Select(Info).ToArray();
     public async Task<byte[]> ReadAsync(Guid id, CancellationToken ct)
     {

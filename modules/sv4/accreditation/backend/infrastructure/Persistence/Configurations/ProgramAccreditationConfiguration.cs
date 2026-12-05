@@ -12,7 +12,9 @@ internal sealed class ProgramAccreditationConfiguration : IEntityTypeConfigurati
 
         entity.ToTable("program_accreditations", "accreditation", table =>
         {
-            table.HasCheckConstraint("program_accreditations_status_check", "status IN ('self_assessed', 'accredited', 'not_met')");
+            table.HasCheckConstraint("program_accreditations_status_check", "status IN ('in_progress', 'self_assessed', 'accredited', 'not_met')");
+            table.HasCheckConstraint("program_accreditations_in_progress_check",
+                "status <> 'in_progress' OR (valid_until IS NULL AND verdict_rating IS NULL)");
             table.HasCheckConstraint("program_accreditations_rating_check", "verdict_rating IS NULL OR verdict_rating BETWEEN 1 AND 7");
             table.HasCheckConstraint("program_accreditations_valid_check", "valid_until IS NULL OR valid_until >= assessed_on");
         });
