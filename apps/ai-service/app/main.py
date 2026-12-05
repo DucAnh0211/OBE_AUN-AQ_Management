@@ -9,6 +9,7 @@ from modules.sv5.knowledge.ai.routes import router as knowledge_router
 from modules.sv5.knowledge.ai.retrieval import router as retrieval_router
 from modules.sv5.knowledge.ai.agent import router as agent_router
 from modules.sv5.knowledge.ai.request_guard import KnowledgeRequestGuard
+from modules.sv4.accreditation.ai import AccreditationRequestGuard, router as accreditation_router
 
 
 app = FastAPI(
@@ -19,9 +20,11 @@ app = FastAPI(
 
 
 app.add_middleware(KnowledgeRequestGuard)
+app.add_middleware(AccreditationRequestGuard)
 app.include_router(knowledge_router)
 app.include_router(retrieval_router)
 app.include_router(agent_router)
+app.include_router(accreditation_router)
 
 
 @app.get("/health")
@@ -41,6 +44,8 @@ def capabilities() -> dict[str, object]:
         "planned": ["evidence-classification", "gap-analysis"],
         "capabilities": {
             "accreditation": [
+                "sar-sectioning",
+                "sar-claim-extraction",
                 "evidence-classification",
                 "gap-analysis",
             ],

@@ -18,6 +18,7 @@ RUN pip install \
 
 COPY apps/ai-service/app/ ./app/
 COPY modules/sv5/knowledge/ai/ ./modules/sv5/knowledge/ai/
+COPY modules/sv4/accreditation/ai/ ./modules/sv4/accreditation/ai/
 
 RUN useradd --create-home --uid 10001 appuser \
     && chown -R appuser:appuser /app

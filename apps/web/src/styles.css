@@ -306,6 +306,7 @@ input[type="file"]::file-selector-button { min-height: 26px; margin-right: 10px;
 .status--current { color: var(--accent-strong); background: var(--accent-soft); }
 .status--archived, .status--disabled, .status--framework-retired { color: var(--muted); background: var(--bubble); }
 .status--acc-accredited { color: var(--success); background: var(--success-soft); }
+.status--acc-in_progress { color: var(--domain-accreditation); background: var(--domain-accreditation-soft); }
 .status--acc-self_assessed { color: var(--info); background: var(--info-soft); }
 .status--acc-expired { color: var(--warning); background: var(--warning-soft); }
 .status--acc-not_met { color: var(--danger); background: var(--danger-soft); }

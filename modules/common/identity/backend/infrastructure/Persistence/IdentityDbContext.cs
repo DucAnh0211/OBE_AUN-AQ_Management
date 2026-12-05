@@ -39,7 +39,8 @@ public partial class IdentityDbContext : DbContext
     {
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(IdentityDbContext).Assembly);
-        ObeAunQa.SharedKernel.SchoolData.Configure(modelBuilder, this, "RefreshToken");
+        // FrameworkAccessRow reads the system-wide AUN-QA catalogue, which has no school.
+        ObeAunQa.SharedKernel.SchoolData.Configure(modelBuilder, this, "RefreshToken", "FrameworkAccessRow");
     }
 
 }
