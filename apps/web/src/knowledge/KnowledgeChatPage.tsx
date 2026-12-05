@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArrowClockwise, Plus, Sparkle } from "@phosphor-icons/react";
-import { apiJson } from "../../../../shared/frontend/auth-client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ArrowClockwise, ArrowRight, List, WarningCircle } from "@phosphor-icons/react";
+import { apiJson, getCurrentUser, type UserRole } from "../../../../shared/frontend/auth-client";
 import { ChatComposer } from "./ChatComposer";
-import { ChatHistoryMenu } from "./ChatHistoryMenu";
-import { ChatMessageView, type ChatAnswer } from "./ChatMessageView";
+import { ChatSidebar } from "./ChatSidebar";
+import { AssistantMark, ChatMessageView, type ChatAnswer } from "./ChatMessageView";
 import { chatThreadsPath as base, ChatThreadsProvider, useChatThreads, type Thread } from "./ChatThreads";
 import "./knowledge-chat.css";
 
@@ -12,7 +12,13 @@ type Exchange = { id: string; question: string; answer: ChatAnswer | null; statu
 type Detail = { thread: Thread; messages: Exchange[] };
 const message = (e: unknown) => e instanceof Error ? e.message : "Chưa kết nối được. Bạn thử lại nhé.";
 const phases: Record<string, string> = { queued: "Đang chờ trợ lý", route: "Đang suy nghĩ", conversation: "Đang soạn câu trả lời", retrieval: "Đang đọc tài liệu", complete: "Đang hoàn tất" };
-const suggestions = ["Trợ lý có thể hỗ trợ những gì?", "Giải thích yêu cầu về chuẩn đầu ra trong AUN-QA", "Tìm quy chế tốt nghiệp"];
+// Starter questions match what each role may ask; the server enforces the same scope.
+const suggestionsByRole: Record<UserRole, string[]> = {
+  admin: ["Tỷ lệ đạt PLO của CTĐT hiện hành thế nào?", "Lớp học phần nào học kỳ này chưa công bố điểm?", "Tìm quy chế tốt nghiệp"],
+  school_admin: ["Tỷ lệ đạt PLO của CTĐT hiện hành thế nào?", "Lớp học phần nào học kỳ này chưa công bố điểm?", "Tìm quy chế tốt nghiệp"],
+  lecturer: ["Các lớp học phần tôi phụ trách học kỳ này", "Tỷ lệ đạt CLO của lớp tôi dạy", "Giải thích yêu cầu về chuẩn đầu ra trong AUN-QA"],
+  student: ["Bảng điểm và GPA của tôi", "Tôi cần làm gì để đạt các chuẩn đầu ra PLO?", "Tìm quy chế tốt nghiệp"],
+};
 
 function Conversation() {
   const [params, setParams] = useSearchParams(); const selected = params.get("thread");
@@ -20,7 +26,7 @@ function Conversation() {
   const selectedRef = useRef(selected); selectedRef.current = selected;
   const [detail, setDetail] = useState<Detail | null>(null); const [question, setQuestion] = useState("");
   const [error, setError] = useState(""); const [loading, setLoading] = useState(false); const [sending, setSending] = useState(false);
-  const [pending, setPending] = useState("");
+  const [pending, setPending] = useState(""); const [sidebarOpen, setSidebarOpen] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null); const scroll = useRef<HTMLDivElement>(null); const nearBottom = useRef(true);
   const keepPending = useRef(false); // A thread created while sending must keep its pending bubble.
 
@@ -64,33 +70,37 @@ function Conversation() {
   }
 
   const empty = !loading && !sending && messages.length === 0 && !pending;
-  return <section className="chat-studio" aria-label="Trợ lý tài liệu">
-    <header className="conversation-toolbar">
-      <div className="conversation-toolbar__title"><Sparkle size={17} weight="fill" aria-hidden="true" /><h1>{detail?.thread.title ?? "Trợ lý tài liệu"}</h1></div>
-      <div className="conversation-toolbar__actions">
-        <ChatHistoryMenu />
-        <Link className="button button--small button--ghost conversation-toolbar__new" to="/knowledge/chat" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới"><Plus size={14} weight="bold" aria-hidden="true" /><span>Cuộc trò chuyện mới</span></Link>
-      </div>
-    </header>
+  const suggestions = suggestionsByRole[getCurrentUser()?.role ?? "student"];
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  return <section className="chat-studio" aria-label="Trợ lý">
+    <ChatSidebar open={sidebarOpen} onClose={closeSidebar} />
     <div className={`conversation-main ${empty ? "is-empty" : ""}`}>
+      <header className="conversation-header">
+        <button className="chat-icon conversation-header__menu" type="button" aria-label="Mở danh sách cuộc trò chuyện" onClick={() => setSidebarOpen(true)}><List size={18} /></button>
+        <h1>{detail?.thread.title ?? (loading ? "" : "Cuộc trò chuyện mới")}</h1>
+      </header>
       <div className="conversation-scroll" ref={scroll} onScroll={() => { const el = scroll.current; if (el) nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }}>
         <div className="conversation-content">
-          {empty && <div className="chat-welcome"><h2>Tôi có thể giúp gì cho bạn?</h2><p>Tra cứu tài liệu đã nạp, quy định và chuẩn đầu ra, kèm nguồn để kiểm chứng.</p></div>}
+          {empty && <div className="chat-welcome">
+            <AssistantMark large />
+            <h2>Tôi có thể giúp gì cho bạn?</h2>
+            <p>Hỏi về tài liệu, quy chế, chương trình đào tạo và chuẩn đầu ra. Mỗi câu trả lời đều kèm nguồn để bạn kiểm chứng.</p>
+            <div className="chat-suggestions" aria-label="Câu hỏi gợi ý">{suggestions.map(text => <button key={text} type="button" onClick={() => { setQuestion(text); textarea.current?.focus(); }}><span>{text}</span><ArrowRight size={15} aria-hidden="true" /></button>)}</div>
+          </div>}
           {loading && !pending && <p className="chat-loading" role="status">Đang mở cuộc trò chuyện…</p>}
           {messages.map(m => <div className="conversation-turn" key={m.id}>
             <div className="human-message"><p>{m.question}</p></div>
             {m.answer && <ChatMessageView answer={m.answer} />}
-            {["queued", "processing"].includes(m.status) && <div className="assistant-thinking" role="status"><Sparkle size={20} weight="fill" /><span>{phases[m.phase] ?? "Đang suy nghĩ"}</span><span className="thinking-dots"><i /><i /><i /></span></div>}
-            {m.status === "failed" && <div className="chat-turn-error"><p>{m.error}</p><button onClick={() => void send(m)} disabled={busy}><ArrowClockwise size={16} />Thử lại</button></div>}
+            {["queued", "processing"].includes(m.status) && <div className="assistant-turn assistant-thinking" role="status"><AssistantMark busy /><span>{phases[m.phase] ?? "Đang suy nghĩ"}</span><span className="thinking-dots"><i /><i /><i /></span></div>}
+            {m.status === "failed" && <div className="assistant-turn"><AssistantMark /><div className="chat-alert" role="alert"><WarningCircle size={18} aria-hidden="true" /><p>{m.error ?? "Trợ lý chưa trả lời được câu này."}</p><button type="button" onClick={() => void send(m)} disabled={busy}><ArrowClockwise size={15} aria-hidden="true" />Thử lại</button></div></div>}
           </div>)}
           {pending && !messages.some(m => m.question === pending && ["queued", "processing"].includes(m.status)) && <div className="human-message"><p>{pending}</p></div>}
         </div>
       </div>
       <div className="composer-dock">
-        {error && <p className="chat-error" role="alert">{error}</p>}
+        {error && <div className="chat-alert" role="alert"><WarningCircle size={18} aria-hidden="true" /><p>{error}</p></div>}
         <ChatComposer textareaRef={textarea} value={question} placeholder="Bạn muốn hỏi điều gì?" disabled={busy} onChange={setQuestion} onSubmit={() => void send()} />
-        {empty && <div className="chat-suggestions">{suggestions.map(text => <button key={text} onClick={() => { setQuestion(text); textarea.current?.focus(); }}>{text}</button>)}</div>}
-        <div className="composer-note">AI có thể nhầm lẫn. Hãy kiểm tra nguồn khi sử dụng thông tin. <details><summary>Quyền riêng tư</summary><p>Câu hỏi, lịch sử gần đây và đoạn tài liệu liên quan được gửi tới OpenAI. Hội thoại được lưu riêng theo tài khoản; bạn có thể xóa bất cứ lúc nào.</p></details></div>
+        <p className="composer-note">AI có thể nhầm lẫn. Hãy kiểm tra nguồn trước khi sử dụng thông tin.</p>
       </div>
     </div>
   </section>;

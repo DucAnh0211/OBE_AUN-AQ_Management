@@ -13,14 +13,14 @@ from modules.sv5.knowledge.ai.errors import PipelineError
 
 class CurriculumAgentTests(unittest.TestCase):
     def test_personal_transcript_tool_has_no_other_student_selector(self):
-        query = dict(tool='my_transcript', versionId=None, courseId=None, programId=None, cloId=None, search=None, page=1)
+        query = dict(tool='my_transcript', versionId=None, courseId=None, programId=None, cloId=None, offeringId=None, period=None, search=None, page=1)
         self.assertEqual(CurriculumToolCall(**query).tool, 'my_transcript')
         with self.assertRaises(ValidationError):
             CurriculumToolCall(**query, studentId=999)
 
     def test_database_route_uses_tool_and_server_sources_without_document_search(self):
         calls = []
-        query = CurriculumToolCall(tool='course_plo', versionId=1, courseId=2, programId=None, cloId=None, search=None, page=1)
+        query = CurriculumToolCall(tool='course_plo', versionId=1, courseId=2, programId=None, cloId=None, offeringId=None, period=None, search=None, page=1)
         source = {'query': query.model_dump(), 'hash': 'snapshot', 'title': 'Mapping', 'url': '/curriculum/versions/1/courses/2/outcomes'}
         def callback(method, path, **kwargs):
             if path == '/retrieve': self.fail('Database questions must not use keyword document search')
@@ -43,7 +43,7 @@ class CurriculumAgentTests(unittest.TestCase):
     def test_sql_and_write_tools_are_not_in_schema(self):
         for tool in ['sql', 'delete_course', 'update_plo']:
             with self.subTest(tool=tool), self.assertRaises(ValidationError):
-                CurriculumToolCall(tool=tool, versionId=1, courseId=None, programId=None, cloId=None, search=None, page=1)
+                CurriculumToolCall(tool=tool, versionId=1, courseId=None, programId=None, cloId=None, offeringId=None, period=None, search=None, page=1)
 
     def test_revoked_checkpoint_data_is_rejected_before_model_call(self):
         from modules.sv5.knowledge.ai.agent.tools.curriculum import curriculum_step

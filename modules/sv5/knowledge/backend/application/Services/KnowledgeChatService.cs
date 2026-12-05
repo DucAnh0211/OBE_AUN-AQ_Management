@@ -5,8 +5,13 @@ using ObeAunQa.Modules.Knowledge.Domain;
 namespace ObeAunQa.Modules.Knowledge.Application;
 
 public sealed class KnowledgeChatService(IDocumentCatalog catalog, IDocumentLibrary documents,
-    IKnowledgeSearchRepository repository, IKnowledgeChatPipeline pipeline, ICurriculumChatSource? curriculum = null)
+    IKnowledgeSearchRepository repository, IKnowledgeChatPipeline pipeline, ICurriculumChatSource? curriculum = null,
+    ObeAunQa.SharedKernel.ICurrentUser? user = null)
 {
+    // The school and student-audience query filters already apply; this adds the chatbot's role rule on top
+    // (lecturers do not get students' personal documents). Without a user (unit tests) nothing extra is filtered.
+    private bool Readable(SourceDocumentInfo d) => user is null || ChatRolePolicy.CanReadDocument(user.Role, user.UserId, d);
+
     public static string Key(KnowledgeChunk c) => $"{c.DocumentId:N}:{c.Ordinal}";
     public static string Hash(KnowledgeChunk c) => Convert.ToHexString(SHA256.HashData(
         Encoding.UTF8.GetBytes($"{c.Locator}\n{c.StartOffset}\n{c.Text}"))).ToLowerInvariant();
@@ -17,7 +22,7 @@ public sealed class KnowledgeChatService(IDocumentCatalog catalog, IDocumentLibr
             throw new KnowledgeException(400, "Nhập từ khóa tiêu đề/tên file, tối đa 200 ký tự.");
         var terms = keywords.Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
         if (terms.Length > 12) throw new KnowledgeException(400, "Dùng tối đa 12 từ khóa.");
-        var matches = await catalog.SearchAsync(terms, ct);
+        var matches = (await catalog.SearchAsync(terms, ct)).Where(Readable).ToArray();
         var ready = (await repository.JobsAsync(matches.Select(d => d.Id).ToArray(), ct)).Select(j => j.DocumentId).ToHashSet();
         return matches.Where(d => ready.Contains(d.Id)).ToArray();
     }
@@ -172,6 +177,7 @@ public sealed class KnowledgeChatService(IDocumentCatalog catalog, IDocumentLibr
     {
         var d = await documents.FindAsync(id, ct) ?? throw new KnowledgeException(404, "Không tìm thấy tài liệu.");
         if (d.DisabledAt is not null) throw new KnowledgeException(410, "Tài liệu đã bị vô hiệu hóa.");
+        if (!Readable(d)) throw new KnowledgeException(404, "Không tìm thấy tài liệu.");
         return d;
     }
     private async Task EnsureActive(Guid[] ids, CancellationToken ct) { foreach (var id in ids) await Active(id, ct); }

@@ -23,7 +23,22 @@ ai/
   settings.py
 ```
 
-Agent có 7 tool database chỉ đọc: `programs`, `versions`, `courses`, `plos`, `clos`, `course_plo`, `clo_plo`. AI chọn tool/tham số từ câu hỏi và kết quả các bước trước, tối đa 8 lượt tool; mỗi trang 25 bản ghi, luôn có tổng số và dấu phân trang. Khi có nhiều CTĐT/phiên bản chưa rõ, agent hỏi lại, không tự gán ID. Câu hỏi cần kết hợp cả quy định tài liệu và database hiện được phân luồng theo nhu cầu chính; chưa có nhánh tổng hợp hai nguồn trong cùng lượt.
+## Phân quyền theo vai trò, guardrail và rate limit
+
+Quyền chỉ được cưỡng chế ở .NET (`backend/application/Policies/ChatRolePolicy.cs`); `agent/policy.py` là bản sao để viết prompt và bỏ qua lời gọi chắc chắn bị từ chối. Vai trò lấy từ chủ sở hữu thread phía server, không lấy từ tin nhắn.
+
+| Vai trò | Tool database | Tài liệu (RAG) |
+|---|---|---|
+| `admin`, `school_admin` | 7 tool CTĐT + `offerings`, `offering_grades`, `outcome_summary`, `student_transcript` | mọi tài liệu của trường |
+| `lecturer` | 7 tool CTĐT (chỉ học phần thuộc bộ môn hoặc học phần mình dạy) + `offerings`, `offering_grades`, `outcome_summary` (chỉ lớp mình phụ trách) | `school`, `staff` |
+| `student` | 7 tool CTĐT (CTĐT của mình) + `my_transcript`, `my_outcomes` | `school` và tài liệu `personal` của chính mình |
+
+- Kết quả tool đi qua `ChatPrivacy` (bỏ email, số điện thoại, CCCD, userId...) trước khi hash và gửi cho model.
+- Tool bị từ chối trả HTTP 200 `{denied, message}` để agent giải thích nhẹ nhàng; 403/404 vẫn dành cho lease/thread không hợp lệ.
+- `guardrails.py` chạy trước mọi lời gọi model: prompt injection, hỏi mật khẩu/khóa/cấu hình, dữ liệu cá nhân, xuất hàng loạt tài khoản, và (với sinh viên) dữ liệu của sinh viên khác đều nhận câu từ chối nhẹ nhàng, không tốn token. Câu trả lời cuối được che email/số điện thoại/CCCD/khóa API. Mẫu nhận diện cố ý hẹp ("đóng vai trò", "bỏ qua quy tắc tiên quyết", "đổi mật khẩu" vẫn hợp lệ); thêm mẫu thì thêm test vào `apps/ai-service/tests/test_chat_guardrails.py`.
+- Rate limit: `CHAT_RATE_LIMIT_PER_MINUTE` (mặc định 10) câu hỏi/phút/tài khoản trên `POST .../messages` và `/ask`, gồm sliding window trong bộ nhớ và kiểm tra bền vững trong DB khi enqueue (đúng cả khi chạy nhiều instance API). Vượt giới hạn trả 429 kèm `Retry-After` và thông báo tiếng Việt.
+
+Agent có tool database chỉ đọc theo bảng trên. AI chọn tool/tham số từ câu hỏi và kết quả các bước trước, tối đa 8 lượt tool; mỗi trang 25 bản ghi, luôn có tổng số và dấu phân trang. Khi có nhiều CTĐT/phiên bản chưa rõ, agent hỏi lại, không tự gán ID. Câu hỏi cần kết hợp cả quy định tài liệu và database hiện được phân luồng theo nhu cầu chính; chưa có nhánh tổng hợp hai nguồn trong cùng lượt.
 
 Python không kết nối trực tiếp PostgreSQL, không sinh/thực thi SQL. Callback `.NET /api/knowledge/internal/agent/{threadId}/{runId}/curriculum` kiểm tra service key, lease còn hiệu lực và lấy chủ sở hữu từ thread. Adapter SV5 tái sử dụng CurriculumService + AccessControlService; admin đọc CTĐT, giảng viên chỉ đọc chương trình/phiên bản và học phần được phân công. SV1/common/curriculum chỉ cung cấp nghiệp vụ CRUD/EF hiện có, không có mã AI.
 

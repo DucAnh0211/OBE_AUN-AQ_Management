@@ -4,8 +4,44 @@ using ObeAunQa.Modules.Knowledge.Application;
 using ObeAunQa.Modules.Knowledge.Domain;
 namespace ObeAunQa.Modules.Knowledge.Infrastructure;
 
-public sealed class EfChatThreadRepository(KnowledgeDbContext db, ObeAunQa.SharedKernel.ICurrentUser user) : IChatThreadRepository
+public sealed class EfChatThreadRepository(KnowledgeDbContext db, ObeAunQa.SharedKernel.ICurrentUser user,
+    Microsoft.Extensions.Options.IOptions<KnowledgeChatOptions>? options = null) : IChatThreadRepository
 {
+    private int PerMinute => Math.Max(1, options?.Value.RequestsPerMinute ?? 10);
+    private int MaxInFlight => Math.Max(1, options?.Value.MaxInFlight ?? 2);
+    private const int QuotaLock = 0x43484154; // advisory lock class "CHAT"
+
+    /// <summary>
+    /// Durable per-account quota, checked inside the caller's transaction. It holds across every thread of the account,
+    /// across API instances and restarts, and survives deleting conversations (usage rows are not tied to threads).
+    /// The advisory lock serializes one account's requests so parallel sends cannot all pass the count.
+    /// </summary>
+    private async Task ReserveQuotaAsync(long owner, bool limitInFlight, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({QuotaLock}, {(int)(owner % int.MaxValue)})", ct);
+        var now = DateTime.UtcNow; var since = now.AddMinutes(-1);
+        var recent = db.Set<ChatUsage>().Where(u => u.OwnerId == owner && u.CreatedAt > since);
+        if (await recent.CountAsync(ct) >= PerMinute)
+        {
+            var oldest = await recent.MinAsync(u => u.CreatedAt, ct);
+            throw new KnowledgeException(429, KnowledgeChatOptions.LimitMessage(PerMinute, (int)Math.Ceiling((oldest.AddMinutes(1) - now).TotalSeconds)));
+        }
+        // One account must not fill the shared agent queue with questions spread over many conversations.
+        if (limitInFlight && await (from t in db.Set<ChatThread>().IgnoreQueryFilters() where t.OwnerId == owner
+                join x in db.Set<ChatExchange>().IgnoreQueryFilters() on t.Id equals x.ThreadId
+                where x.Status == "queued" || x.Status == "processing" select x.Id).CountAsync(ct) >= MaxInFlight)
+            throw new KnowledgeException(429, KnowledgeChatOptions.BusyMessage(MaxInFlight));
+        db.Add(new ChatUsage { OwnerId = owner, CreatedAt = now });
+        var expired = now.AddDays(-1);
+        await db.Set<ChatUsage>().Where(u => u.OwnerId == owner && u.CreatedAt < expired).ExecuteDeleteAsync(ct);
+    }
+
+    public async Task ReserveAsync(long owner, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await ReserveQuotaAsync(owner, false, ct);
+        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+    }
     public async Task<long> OwnerAsync(Guid threadId, CancellationToken ct) =>
         await db.Set<ChatThread>().IgnoreQueryFilters().Where(x => x.Id == threadId).Select(x => (long?)x.OwnerId).SingleOrDefaultAsync(ct)
         ?? throw new KnowledgeException(410, "Hội thoại đã bị xóa.");
@@ -52,6 +88,8 @@ public sealed class EfChatThreadRepository(KnowledgeDbContext db, ObeAunQa.Share
             throw new KnowledgeException(409, "Tôi đang trả lời trong cuộc trò chuyện này. Bạn chờ một chút nhé.");
         if (existing is null && await db.Set<ChatExchange>().CountAsync(x => x.ThreadId == id, ct) >= 200)
             throw new KnowledgeException(422, "Cuộc trò chuyện đã khá dài. Bạn hãy tạo cuộc trò chuyện mới để tiếp tục nhé.");
+        // Every accepted run spends tokens, so a retry of a failed message counts too.
+        await ReserveQuotaAsync(owner, true, ct);
         var row = existing ?? new ChatExchange { Id = message.RequestId, ThreadId = id, Question = question, CreatedAt = DateTime.UtcNow };
         row.Status = "queued"; row.Phase = "queued"; row.Error = null; row.Lease = null; row.LeaseUntil = null; row.Attempts = 0;
         if (existing is null) db.Add(row);

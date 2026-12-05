@@ -75,6 +75,26 @@ public sealed class KnowledgeChatServiceTests
         database.Revoked = true;
         Assert.Equal(403, (await Assert.ThrowsAsync<KnowledgeException>(() => service.ValidateAnswerAsync(answer, default, 42))).StatusCode);
     }
+    [Theory]
+    [InlineData("lecturer", 7L, "personal", 9L, false)]
+    [InlineData("lecturer", 7L, "staff", null, true)]
+    [InlineData("student", 9L, "personal", 9L, true)]
+    [InlineData("student", 8L, "personal", 9L, false)]
+    [InlineData("school_admin", 1L, "personal", 9L, true)]
+    public async Task ChatOnlySearchesDocumentsTheRoleMayRead(string role, long userId, string scope, long? owner, bool visible)
+    {
+        var f = new Fixture { Scope = scope, Owner = owner };
+        var result = await f.Service(new User(userId, role)).AskAsync(new("Quy chế"), default);
+        Assert.Equal(visible, result.Parts.Count == 1);
+        Assert.Equal(visible, f.Embedded);
+        if (!visible)
+            Assert.Equal(404, (await Assert.ThrowsAsync<KnowledgeException>(() => f.Service(new User(userId, role)).OriginalAsync(f.Id, "hash", default))).StatusCode);
+    }
+    private sealed record User(long UserId, string Role) : ObeAunQa.SharedKernel.ICurrentUser
+    {
+        public bool IsAuthenticated => true;
+        public bool MustChangePassword => false;
+    }
     private sealed class DatabaseFixture : ICurriculumChatSource
     {
         public long Owner; public bool Revoked;
@@ -91,8 +111,9 @@ public sealed class KnowledgeChatServiceTests
         public string Model = "test"; public Guid[] RankedDocuments = [];
         public KnowledgeChunk Chunk; public IReadOnlyList<KnowledgeChunk>? Sections;
         public Fixture() { Chunk = new() { DocumentId = Id, Ordinal = 1, Text = "Hoàn thành 150 tín chỉ.", Locator = "Trang 2", Embedding = [1, 0] }; }
-        public KnowledgeChatService Service() => new(this, this, this, this);
-        SourceDocumentInfo Info() => new(Id, "Quy chế", "quyche.pdf", "application/pdf", 1, "hash", 1, DateTime.UtcNow, Disabled ? DateTime.UtcNow : null);
+        public string Scope = "staff"; public long? Owner;
+        public KnowledgeChatService Service(ObeAunQa.SharedKernel.ICurrentUser? user = null) => new(this, this, this, this, null, user);
+        SourceDocumentInfo Info() => new(Id, "Quy chế", "quyche.pdf", "application/pdf", 1, "hash", 1, DateTime.UtcNow, Disabled ? DateTime.UtcNow : null, Scope, Owner);
         public Task<IReadOnlyList<SourceDocumentInfo>> SearchAsync(string[] terms, CancellationToken ct) => Task.FromResult<IReadOnlyList<SourceDocumentInfo>>(Matches ? [Info()] : []);
         public Task<SourceDocumentInfo?> FindAsync(Guid id, CancellationToken ct) => Task.FromResult<SourceDocumentInfo?>(Info());
         public Task<IReadOnlyList<IngestionJob>> JobsAsync(Guid[] ids, CancellationToken ct) => Task.FromResult<IReadOnlyList<IngestionJob>>(ids.Length == 0 ? [] : [new() { DocumentId = Id, Status = "ready", Model = Model, Dimensions = 2, ChunkCount = 1 }]);

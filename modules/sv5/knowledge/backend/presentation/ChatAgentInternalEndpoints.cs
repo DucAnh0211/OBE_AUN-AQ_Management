@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ObeAunQa.Modules.Curriculum.Application;
 using ObeAunQa.Modules.Knowledge.Application;
 namespace ObeAunQa.Modules.Knowledge;
 
@@ -49,6 +50,21 @@ internal static class ChatAgentInternalEndpoints
             Results.Ok(await service.AskPlannedAsync(plan, ct)));
         group.MapPost("/curriculum", async (Guid threadId, CurriculumToolRequest query, IChatThreadRepository threads,
             ICurriculumChatSource source, CancellationToken ct) =>
-            Results.Ok(await source.ReadAsync(await threads.OwnerAsync(threadId, ct), query, ct)));
+        {
+            var owner = await threads.OwnerAsync(threadId, ct);
+            try { return Results.Ok(await source.ReadAsync(owner, query, ct)); }
+            // A refused or empty lookup is an answer for the agent to explain, not a broken conversation:
+            // 403/404 here would make the Python side treat the whole run as revoked.
+            catch (Exception error) when (Refusal(error) is { } message) { return Results.Ok(new CurriculumToolDenial(query, message)); }
+        });
     }
+
+    private static string? Refusal(Exception error) => error switch
+    {
+        KnowledgeException { StatusCode: 400 or 403 or 404 or 409 or 410 or 422 } k => k.Message,
+        AcademicAccessException => "Dữ liệu này nằm ngoài phạm vi quyền của tài khoản bạn.",
+        CurriculumNotFoundException or CurriculumValidationException => "Không tìm thấy dữ liệu phù hợp với thông tin tra cứu.",
+        CurriculumConflictException conflict => conflict.Message,
+        _ => null,
+    };
 }

@@ -52,6 +52,8 @@ services:
       OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:-minioadmin}
       OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:-change_minio_password}
       AI_SERVICE_URL: http://ai:8000
+      CHAT_RATE_LIMIT_PER_MINUTE: ${CHAT_RATE_LIMIT_PER_MINUTE:-10}
+      CHAT_MAX_IN_FLIGHT: ${CHAT_MAX_IN_FLIGHT:-2}
       AI_SERVICE_KEY: ${AI_SERVICE_KEY:-}
       Jwt__Issuer: ObeAunQa.Api
       Jwt__Audience: ObeAunQa.Web
