@@ -236,3 +236,41 @@ Hoàng xác nhận xong thì SV4 bắt đầu bước 1. Mọi thay đổi so v�
 - `CitableAsync` thay `EnsureActive`.
 - Hiện `Label.Display` và `Section` trong trích dẫn.
 - Tắt `IngestionWorker`, sau đó xóa hai bảng `knowledge.*`.
+
+**05/12/2026: Đức Anh làm trước phần tìm kiếm của bước 2.**
+- **Đã làm.** `IndexKnowledgeSearchRepository` (`modules/sv5/knowledge/backend/infrastructure/Repositories/`) cài `IKnowledgeSearchRepository` qua `IKnowledgeIndex`. `KnowledgeModule` đăng ký adapter này thay `EfKnowledgeSearchRepository`, nên chatbot giờ tìm trong index của SV4 (SAR HUCE: 192 chunk).
+- **Kiểm thử.** Thêm 3 test (`IndexKnowledgeSearchRepositoryTests`); 38 test của SV5 đạt.
+- **Chưa làm, vẫn là của Hoàng:**
+  - `CitableAsync` thay `EnsureActive`.
+  - Hiện `Label.Display` và `Section` trong trích dẫn.
+  - Dùng `KnowledgeSearchFilter` khi câu hỏi nêu tiêu chí. Hiện catalog vẫn tìm theo tiêu đề, nên câu hỏi phải có từ khớp tên SAR.
+  - Adapter `IKnowledgeRepository` cho trang KB, tắt `IngestionWorker`, xóa bảng `knowledge.*`.
+- **Lưu ý.** Trong lúc trang KB chưa chuyển, tài liệu chung admin tải ở trang KB vẫn vào `knowledge.chunks` và chatbot không tìm thấy. Lúc chuyển, bảng này có 0 chunk.
+
+**07/12/2026: Đức Anh thêm fallback SAR trong `KnowledgeChatService`.**
+- **Vấn đề.** Thử thật thì câu hỏi về nội dung SAR không ra tài liệu nào. Planner sinh query theo chủ đề (ví dụ "tỷ lệ thôi học CTĐT so với toàn trường"), còn catalog đòi mọi từ đều có trong tiêu đề hoặc tên file. Tên SAR không chứa các từ đó, nên bước tìm theo ngữ nghĩa trên chunk SAR không bao giờ chạy.
+- **Sửa.**
+  - `AskPlannedAsync`: khi không query nào khớp tiêu đề, lấy các SAR đã index mà người hỏi được xem. Lệnh dùng là `catalog.SearchAsync([], new KnowledgeSearchFilter(SourceKinds: ["sar"]))`.
+  - Các kiểm tra phía sau giữ nguyên: lọc `Readable`, lọc `ready`, giới hạn 20 tài liệu và 4.000 chunk, embedding, `EnsureActive`, trích dẫn khớp nguyên văn.
+  - Phần lọc `Readable` và `ready` được tách thành helper `ReadyAsync`; `SearchAsync` công khai không đổi.
+- **Test.** Thêm `TitleMissFallsBackToIndexedSarsTheCallerMayRead`. Fixture cài thêm overload `SearchAsync` có filter.
+- **Còn để Hoàng cân nhắc:**
+  - prompt planner (thêm query chỉ gồm tên ngành);
+  - lọc minh chứng theo `RequirementCodes` khi câu hỏi nêu tiêu chí;
+  - phần kiểm tra trích dẫn đòi khớp nguyên văn có thể từ chối câu trả lời trích ô bảng nếu LLM chép lệch khoảng trắng.
+
+**07/12/2026 (tiếp): Đức Anh sửa bước trả lời trong `modules/sv5/knowledge/ai/retrieval.py` (`answer()`).**
+- **Vấn đề.** Sau khi có fallback SAR, chatbot hay báo "Chưa lưu hoặc tra cứu được dữ liệu hội thoại. Bạn thử lại nhé.". Nguyên nhân: `/internal/knowledge/answer` trả 422, callback `/retrieve` hỏng theo, agent đổi thành câu báo lỗi đó. Chạy lại 4 câu hỏi về SAR HUCE với 24 đoạn ứng viên thì thấy 5 kiểu lỗi của LLM:
+  1. reranker chỉ chấm vài ứng viên thay vì đủ 24;
+  2. chép sai mã chunk dài (`<32 hex>:<hex>:92`);
+  3. trích dẫn có hai ký tự `\n` thay cho xuống dòng, hoặc đổi dấu đầu dòng "●" thành ký tự điều khiển;
+  4. bỏ mã minh chứng nội tuyến của SAR (`[16,21,13,33]`, `[C8.1_1]`, `[thiếu MC]`) hoặc rút gọn câu bằng "…";
+  5. reranker tóm tắt đoạn thay vì chép.
+- **Sửa** (ngày 07/12 chỉ có thay đổi này trong Python):
+  - **Mã ngắn.** LLM nhận `c1…c24` thay cho mã chunk, và mã được đổi lại trước khi trả về. Câu trả lời trả cho .NET vẫn dùng mã thật nên contract không đổi. Mã lạ hoặc trùng vẫn bị từ chối.
+  - **Reranker.** Ứng viên reranker bỏ qua được tính 0 điểm. Điểm ≥ 2 được giữ khi câu trích "có gốc" trong đoạn (`grounded`): nguyên văn, hoặc ≥ 80% số từ xuất hiện đúng thứ tự trong đoạn và mọi con số đều có trong đoạn. Câu trích có gốc chỉ quyết định ứng viên nào vào bước trả lời và không bao giờ được công bố.
+  - **Trích dẫn công bố** (`verbatim`/`spans`). Các từ phải khớp đúng thứ tự. Khoảng trắng, dấu câu, dấu đầu dòng và mã minh chứng `[...]` (tối đa 40 ký tự) nằm giữa các từ có thể khác. Câu trích công bố luôn là đoạn cắt nguyên văn từ chunk, kể cả mã minh chứng, nên phép kiểm tra `Contains` Ordinal của .NET vẫn đạt. Câu trích bị rút gọn bằng "…" được tách thành nhiều trích dẫn cùng mã; mỗi mảnh phải có trong nguồn.
+  - **Từng phần.** Phần nào có trích dẫn không kiểm chứng được thì bị bỏ. Các phần khác vẫn được công bố. Chỉ khi không còn phần nào thì mới báo lỗi như cũ. Khi LLM trả `parts=[]` thì vẫn là "chưa tìm thấy".
+  - **Prompt.** Thêm: chép câu trích nguyên văn, không rút gọn bằng "...", không viết mã vào câu trả lời. Mã kiểu "(c22, Tr.93)" lọt vào văn bản cũng bị xóa.
+- **Test.** `apps/ai-service/tests/test_retrieval.py` sửa các fake sang `c1/c2` và thêm 8 test. 101 test Python đạt.
+- **Thử thật** (gpt-4.1-mini, 192 chunk SAR HUCE). Trước khi sửa, 2/4 câu hỏi lỗi. Với bản cuối, 9/10 lần chạy trả lời có trích dẫn (thôi học 3/3, hạn chế đánh giá 4/5, số giảng viên 1/1, định mức giờ giảng 1/1). Lần còn lại lỗi "Phản hồi rerank/chat không hợp lệ" ở lần gọi model thứ hai, nhiều khả năng do hết thời gian chờ 60 giây; chạy lại thì được.

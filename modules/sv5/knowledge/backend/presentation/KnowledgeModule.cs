@@ -27,7 +27,8 @@ public static class KnowledgeModule
         AddChatRateLimit(services, perMinute);
         services.AddHttpClient<IKnowledgePipeline, PythonKnowledgePipeline>(http => http.Timeout = TimeSpan.FromMinutes(10));
         services.AddScoped<IKnowledgeRepository, EfKnowledgeRepository>();
-        services.AddScoped<IKnowledgeSearchRepository, EfKnowledgeSearchRepository>();
+        // Chatbot search reads the SV4 index (contract step 2); the KB page still uses the old pipeline until its adapter lands.
+        services.AddScoped<IKnowledgeSearchRepository, IndexKnowledgeSearchRepository>();
         services.AddHttpClient<IKnowledgeChatPipeline, PythonKnowledgeChatPipeline>(http => http.Timeout = TimeSpan.FromSeconds(140));
         services.AddScoped<KnowledgeChatService>();
         services.AddScoped<ChatAcademicScope>();
