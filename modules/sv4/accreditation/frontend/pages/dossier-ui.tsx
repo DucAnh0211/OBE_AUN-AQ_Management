@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
-import type { CheckStatus, ClaimStatus, DocType, EvidenceKind, EvidenceStatus, FindingStatus, GapReport, GapStatus, KnowledgeStatus, LmsSource, SarStatus } from "../types";
+import { Link } from "react-router-dom";
+import type { CheckStatus, ClaimStatus, DocType, EvidenceKind, EvidenceRequirementLink, EvidenceStatus, FindingStatus, GapReport, GapStatus, KnowledgeStatus, LmsSource, SarStatus } from "../types";
 
 export const docTypeLabels: Record<DocType, string> = {
   decision_regulation: "Quyết định, quy định",
@@ -92,6 +93,47 @@ export function useDossier() {
 
 export function requirementsOf(report: GapReport) {
   return report.criteria.flatMap((c) => c.requirements.map((r) => ({ ...r, criterionCode: c.code })));
+}
+
+export const roundPath = (id: number) => `/accreditation/rounds/${id}`;
+
+// The SAR reader at one section (or the first section of a requirement), optionally at one block of it.
+export function readerPath(id: number, at: { sar?: number | null; section?: number | null; req?: number | null; block?: number | null } = {}) {
+  const params = new URLSearchParams();
+  if (at.sar) params.set("sar", String(at.sar));
+  if (at.section) params.set("section", String(at.section));
+  if (at.req) params.set("req", String(at.req));
+  if (at.block) params.set("block", String(at.block));
+  const query = params.toString();
+  return `${roundPath(id)}/read${query ? `?${query}` : ""}`;
+}
+
+// The requirements a piece of evidence supports, each a link to its page. A link no reviewer has confirmed yet is
+// drawn dashed and says so, instead of the old "4.2?".
+export function RequirementChips({ links, empty = "—" }: { links: EvidenceRequirementLink[]; empty?: string }) {
+  const { id } = useDossier();
+  if (links.length === 0) return <span className="muted-text">{empty}</span>;
+  const sorted = [...links].sort((a, b) => a.requirementCode.localeCompare(b.requirementCode, "vi", { numeric: true }));
+  return <span className="dossier-reqchips">{sorted.map((l) =>
+    <Link key={l.requirementId} to={`${roundPath(id)}/requirements/${l.requirementId}`}
+      className={`dossier-reqchip${l.confirmed ? "" : " dossier-reqchip--pending"}`}
+      title={l.confirmed ? `Tiêu chí ${l.requirementCode}` : `Tiêu chí ${l.requirementCode} – liên kết chưa được xác nhận`}>
+      {l.requirementCode}{!l.confirmed && <span className="sr-only"> (chưa xác nhận)</span>}</Link>)}</span>;
+}
+
+// Words of the dossier that are not everyday Vietnamese, explained once, at the top of every tab.
+export function Glossary() {
+  return <details className="dossier-glossary">
+    <summary>Thuật ngữ trong hồ sơ</summary>
+    <dl>
+      <div><dt>SAR</dt><dd>Báo cáo tự đánh giá (Self-Assessment Report) của chương trình đào tạo, được cắt theo từng tiêu chí AUN-QA để đọc.</dd></div>
+      <div><dt>Nhận định (claim)</dt><dd>Một khẳng định SAR đưa ra cho tiêu chí, kèm câu trích nguyên văn. AI tách ra, người duyệt chấp nhận hoặc bác bỏ.</dd></div>
+      <div><dt>Ý kiểm tra (rubric)</dt><dd>Các ý mà Guide AUN-QA v4.0 chờ SAR trả lời cho mỗi tiêu chí. “3/5 ý đáp ứng” nghĩa là SAR nói rõ 3 trong 5 ý.</dd></div>
+      <div><dt>Minh chứng</dt><dd>Tài liệu tải lên (quyết định, biên bản, ảnh…) hoặc dữ liệu học vụ được hệ thống đóng băng làm bằng chứng.</dd></div>
+      <div><dt>Mã SAR dẫn, chưa có file</dt><dd>Mã minh chứng SAR có nhắc tới nhưng kho chưa có tài liệu tương ứng (trước đây gọi là “trích dẫn tạm”).</dd></div>
+      <div><dt>Chưa xác nhận</dt><dd>Liên kết giữa minh chứng và tiêu chí do hệ thống hoặc AI đề xuất, chưa được người duyệt kiểm tra. Chip viền đứt.</dd></div>
+    </dl>
+  </details>;
 }
 
 export async function saveBlob(blob: Blob, fileName: string) {

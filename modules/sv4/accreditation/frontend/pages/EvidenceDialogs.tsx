@@ -1,50 +1,35 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { curriculumApi } from "../../../../common/curriculum/frontend/api";
 import type { ProgramVersion } from "../../../../common/curriculum/frontend/types";
-import { DialogFrame } from "../../../../../apps/web/src/components/Dialogs";
-import { Alert, Dialog, errorInfo, FieldError, LoadingState } from "../../../../../apps/web/src/curriculum/ui";
+import { Alert, Dialog, errorInfo, FieldError } from "../../../../../apps/web/src/curriculum/ui";
 import { dossierApi } from "../api";
 import type { Evidence, LmsSource } from "../types";
-import { lmsLabels, saveBlob, snapshotSources, useDossier } from "./dossier-ui";
+import { lmsLabels, snapshotSources, useDossier } from "./dossier-ui";
 
 const ACCEPT = ".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp";
 
-// Originals the page can show itself; the rest (DOCX, TXT, MD) are downloaded.
-const VIEWABLE: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
-const extensionOf = (fileName: string | null) => fileName?.split(".").pop()?.toLowerCase() ?? "";
-export const viewableType = (evidence: Evidence) => evidence.kind === "document" ? VIEWABLE[extensionOf(evidence.fileName)] ?? null : null;
-export const isImageEvidence = (evidence: Evidence) => viewableType(evidence)?.startsWith("image/") ?? false;
+// How an evidence file is shown on its page: drawn in place (PDF, pictures), read as text (TXT, Markdown, DOCX) or
+// rendered from its frozen data (LMS). The bytes arrive as a download and are typed here by extension; the server
+// accepted a picture only if it carried that format's signature.
+const IMAGE_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+export const extensionOf = (fileName: string | null) => fileName?.split(".").pop()?.toLowerCase() ?? "";
+export const imageType = (evidence: Evidence) => evidence.kind === "document" ? IMAGE_TYPES[extensionOf(evidence.fileName)] ?? null : null;
+export const isImageEvidence = (evidence: Evidence) => imageType(evidence) !== null;
 
-// A photo or PDF evidence shown in place. The bytes arrive as a download (octet-stream) and are typed here by extension;
-// the server accepted an image only if it carried that format's signature.
-export function OriginalDialog({ evidence, onClose }: { evidence: Evidence; onClose: () => void }) {
-  const { id } = useDossier();
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const type = viewableType(evidence);
-
-  useEffect(() => {
-    let created: string | null = null;
-    let disposed = false;
-    dossierApi.original(id, evidence.id).then((blob) => {
-      if (disposed) return;
-      created = URL.createObjectURL(new Blob([blob], { type: type ?? "application/octet-stream" }));
-      setUrl(created);
-    }).catch((caught: unknown) => { if (!disposed) setError(errorInfo(caught).message); });
-    return () => { disposed = true; if (created) URL.revokeObjectURL(created); };
-  }, [id, evidence.id, type]);
-
-  return <DialogFrame title={evidence.title} description={[evidence.code, evidence.fileName].filter(Boolean).join(" · ")} onClose={onClose} className="dialog--reader">
-    {error && <Alert message={error} />}
-    {!url ? !error && <LoadingState />
-      : type?.startsWith("image/") ? <img className="dossier-image" src={url} alt={evidence.title} />
-      : <iframe className="dossier-pdf" title={`Bản gốc ${evidence.fileName ?? evidence.title}`} src={url} />}
-    {url && <div className="dialog__actions">
-      <button className="button button--secondary" type="button" onClick={() => void dossierApi.original(id, evidence.id)
-        .then((b) => saveBlob(b, evidence.fileName ?? evidence.title)).catch((c: unknown) => setError(errorInfo(c).message))}>Tải file</button>
-    </div>}
-  </DialogFrame>;
+export type EvidenceFileType = "pdf" | "docx" | "image" | "text" | "data" | "excerpt" | "file";
+export function fileTypeOf(evidence: Evidence): EvidenceFileType {
+  if (evidence.kind === "lms_data") return "data";
+  if (evidence.kind === "sar_excerpt") return "excerpt";
+  const extension = extensionOf(evidence.fileName);
+  if (extension === "pdf") return "pdf";
+  if (extension === "docx") return "docx";
+  if (IMAGE_TYPES[extension]) return "image";
+  if (extension === "txt" || extension === "md") return "text";
+  return "file";
 }
+export const fileTypeLabels: Record<EvidenceFileType, string> = {
+  pdf: "PDF", docx: "Word", image: "Ảnh", text: "Văn bản", data: "Dữ liệu học vụ", excerpt: "SAR dẫn, chưa có file", file: "Tệp",
+};
 
 export function UploadEvidenceDialog({ requirementIds = [], initialCode = "", onClose, onSaved }: {
   requirementIds?: number[];
@@ -159,27 +144,4 @@ export function GenerateLmsDialog({ onClose, onSaved }: { onClose: () => void; o
       </form>
     </Dialog>
   );
-}
-
-export function PayloadDialog({ evidence, onClose }: { evidence: Evidence; onClose: () => void }) {
-  const { id } = useDossier();
-  const [payload, setPayload] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    let disposed = false;
-    dossierApi.payload(id, evidence.id).then((value) => { if (!disposed) setPayload(JSON.stringify(value, null, 2)); })
-      .catch((caught: unknown) => { if (!disposed) setError(errorInfo(caught).message); });
-    return () => { disposed = true; };
-  }, [id, evidence.id]);
-  return (
-    <Dialog title={evidence.title} description={`SHA-256 ${evidence.sha256 ?? ""}`} onClose={onClose}>
-      {error && <Alert message={error} />}
-      {payload === null && !error ? <p className="muted-text">Đang tải dữ liệu…</p> : <pre className="dossier-payload">{payload}</pre>}
-    </Dialog>
-  );
-}
-
-// "4.2, 1.1?" – a question mark marks an edge no reviewer has confirmed yet.
-export function requirementCodes(evidence: Evidence) {
-  return evidence.requirements.map((l) => `${l.requirementCode}${l.confirmed ? "" : "?"}`).join(", ") || "—";
 }

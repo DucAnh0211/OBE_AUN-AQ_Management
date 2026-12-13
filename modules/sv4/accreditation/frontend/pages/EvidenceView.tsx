@@ -1,23 +1,49 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useConfirmDialog } from "../../../../../apps/web/src/components/Dialogs";
 import { Alert, EmptyState, errorInfo, formatDate, LoadingState, Pagination } from "../../../../../apps/web/src/curriculum/ui";
+import { EvidenceIcon } from "../../../../../apps/web/src/accreditation/EvidenceIcon";
+import { RowMenu } from "../../../../common/curriculum/frontend/components/RowMenu";
 import { dossierApi } from "../api";
 import type { DocType, Evidence, EvidenceFilter, EvidenceKind, PagedResult } from "../types";
-import { Chip, docTypeLabels, evidenceStatusLabels, KindChip, kindLabels, KnowledgeChip, lmsLabels, saveBlob, useDossier } from "./dossier-ui";
+import { Chip, docTypeLabels, evidenceStatusLabels, KnowledgeChip, lmsLabels, RequirementChips, roundPath, saveBlob, useDossier } from "./dossier-ui";
 import { EvidenceAiDialog } from "./EvidenceAiDialog";
-import { GenerateLmsDialog, isImageEvidence, OriginalDialog, PayloadDialog, requirementCodes, UploadEvidenceDialog, viewableType } from "./EvidenceDialogs";
+import { fileTypeLabels, fileTypeOf, GenerateLmsDialog, UploadEvidenceDialog } from "./EvidenceDialogs";
 
-// UC20–UC23: the evidence store of one round, searchable by text, kind, status and code.
+// The kind filter as the URL spells it: absent = documents and LMS data (temporary SAR excerpts are the to-do list
+// of tab "Cần bổ sung", not evidence), "all" = everything.
+type KindParam = "" | "all" | EvidenceKind;
+const kindChoices: { value: KindParam; label: string; writerOnly?: boolean }[] = [
+  { value: "", label: "Tài liệu và dữ liệu" },
+  { value: "document", label: "Tài liệu" },
+  { value: "lms_data", label: "Dữ liệu học vụ" },
+  { value: "sar_excerpt", label: "SAR dẫn, chưa có file", writerOnly: true },
+  { value: "all", label: "Tất cả" },
+];
+
+// UC20–UC23: the evidence store of one round. Filters live in the URL, so a citation in the SAR can link to a code
+// and Back from an evidence page returns to the same list.
 export function EvidenceView() {
   const { id, report, canWrite, reload } = useDossier();
   const { confirm, confirmationDialog } = useConfirmDialog();
-  // Temporary SAR excerpts are a to-do list (tab "Cần bổ sung"), not evidence: hidden here unless asked for.
-  const [filter, setFilter] = useState<EvidenceFilter>({ page: 1, kind: "real" });
-  const [draft, setDraft] = useState({ q: "", code: "" });
+  const [params, setParams] = useSearchParams();
+  const rawKind = params.get("kind") ?? "";
+  const kind: KindParam = kindChoices.find((c) => c.value === rawKind)?.value ?? "";
+  const filter = useMemo<EvidenceFilter>(() => ({
+    q: params.get("q") ?? undefined,
+    code: params.get("code") ?? undefined,
+    kind: kind === "" ? "real" : kind === "all" ? "" : kind,
+    status: canWrite ? params.get("status") ?? undefined : undefined,
+    docType: (params.get("docType") ?? "") as DocType | "",
+    requirementId: Number(params.get("req")) || undefined,
+    page: Number(params.get("page")) || 1,
+  }), [params, kind, canWrite]);
+  const [draft, setDraft] = useState({ q: filter.q ?? "", code: filter.code ?? "" });
   const [result, setResult] = useState<PagedResult<Evidence> | null>(null);
   const [error, setError] = useState("");
-  const [dialog, setDialog] = useState<"upload" | "lms" | { payload: Evidence } | { original: Evidence } | { ai: Evidence } | null>(null);
+  const [dialog, setDialog] = useState<"upload" | "lms" | { ai: Evidence } | null>(null);
+
+  useEffect(() => { setDraft({ q: filter.q ?? "", code: filter.code ?? "" }); }, [filter.q, filter.code]);
 
   const load = useCallback(async () => {
     setError("");
@@ -27,9 +53,17 @@ export function EvidenceView() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // One filter changed: back to page 1, other filters kept.
+  const change = (values: Record<string, string | undefined>) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    for (const [key, value] of Object.entries(values)) { if (value) next.set(key, value); else next.delete(key); }
+    if (!("page" in values)) next.delete("page");
+    return next;
+  });
+
   function search(event: FormEvent) {
     event.preventDefault();
-    setFilter((current) => ({ ...current, q: draft.q.trim() || undefined, code: draft.code.trim() || undefined, page: 1 }));
+    change({ q: draft.q.trim() || undefined, code: draft.code.trim() || undefined });
   }
 
   async function disable(evidence: Evidence) {
@@ -40,70 +74,88 @@ export function EvidenceView() {
     catch (caught) { setError(errorInfo(caught).message); }
   }
 
+  const download = (e: Evidence) => void dossierApi.original(id, e.id).then((b) => saveBlob(b, e.fileName ?? e.title)).catch((c: unknown) => setError(errorInfo(c).message));
   const saved = () => { setDialog(null); void Promise.all([load(), reload()]); };
+  const filtered = !!(filter.q || filter.code || filter.docType || filter.requirementId || kind || filter.status);
 
   return <>
     {canWrite && <div className="dossier-actions">
       <button className="button button--primary" onClick={() => setDialog("upload")}>Tải minh chứng</button>
       <button className="button button--secondary" onClick={() => setDialog("lms")}>Sinh từ dữ liệu học vụ</button>
     </div>}
-    <form className="dossier-filters" onSubmit={search}>
-      <label>Từ khóa<input value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} maxLength={200} placeholder="Tên, mã, tóm tắt, trích dẫn" /></label>
+    <form className="dossier-filters dossier-filters--evidence" onSubmit={search} role="search">
+      <label className="dossier-filters__wide">Từ khóa<input type="search" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} maxLength={200} placeholder="Tên, tóm tắt, trích dẫn" /></label>
       <label>Mã<input value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} maxLength={60} placeholder="H4.04.02.01" /></label>
-      <label>Loại<select value={filter.kind ?? ""} onChange={(e) => setFilter({ ...filter, kind: e.target.value as EvidenceKind | "real" | "", page: 1 })}>
-        <option value="real">Tài liệu và dữ liệu học vụ</option>
-        <option value="">Tất cả, kể cả trích dẫn SAR</option>
-        {(Object.keys(kindLabels) as EvidenceKind[]).map((k) => <option key={k} value={k}>{kindLabels[k]}</option>)}
+      <label>Tiêu chí<select value={filter.requirementId ?? ""} onChange={(e) => change({ req: e.target.value || undefined })}>
+        <option value="">Mọi tiêu chí</option>
+        {report.criteria.map((c) => <optgroup key={c.id} label={`Tiêu chuẩn ${c.code}. ${c.title}`}>
+          {c.requirements.map((r) => <option key={r.id} value={r.id}>{r.code} · {r.statement.slice(0, 70)}</option>)}
+        </optgroup>)}
       </select></label>
-      <label>Trạng thái<select value={filter.status ?? ""} onChange={(e) => setFilter({ ...filter, status: e.target.value || undefined, page: 1 })}>
+      <label>Loại tài liệu<select value={filter.docType ?? ""} onChange={(e) => change({ docType: e.target.value || undefined })}>
+        <option value="">Mọi loại</option>
+        {(Object.keys(docTypeLabels) as DocType[]).map((k) => <option key={k} value={k}>{docTypeLabels[k]}</option>)}
+      </select></label>
+      {canWrite && <label>Trạng thái<select value={filter.status ?? ""} onChange={(e) => change({ status: e.target.value || undefined })}>
         <option value="">Còn hiệu lực</option>
         <option value="all">Tất cả, kể cả lịch sử</option>
         <option value="superseded">Đã thay thế</option>
         <option value="disabled">Vô hiệu hóa</option>
-      </select></label>
-      <label>Loại tài liệu<select value={filter.docType ?? ""} onChange={(e) => setFilter({ ...filter, docType: e.target.value as DocType | "", page: 1 })}>
-        <option value="">Mọi loại</option>
-        {(Object.keys(docTypeLabels) as DocType[]).map((k) => <option key={k} value={k}>{docTypeLabels[k]}</option>)}
-      </select></label>
+      </select></label>}
       <button className="button button--secondary">Tìm</button>
     </form>
-    {filter.kind === "real" && report.summary.excerpts > 0 && <p className="dossier-note">
-      Đang ẩn {report.summary.excerpts} mã SAR có dẫn nhưng chưa có file. <Link to={`/accreditation/rounds/${id}/missing`}>Xem danh sách cần bổ sung</Link>.
+    <div className="dossier-filters__row">
+      <div className="dossier-segments" role="group" aria-label="Loại minh chứng">
+        {kindChoices.filter((c) => canWrite || !c.writerOnly).map((c) => <button key={c.value} type="button" aria-pressed={kind === c.value}
+          onClick={() => change({ kind: c.value || undefined })}>{c.label}</button>)}
+      </div>
+      {filtered && <button type="button" className="link-button" onClick={() => setParams(new URLSearchParams())}>Xóa bộ lọc</button>}
+    </div>
+    {kind === "" && report.summary.excerpts > 0 && <p className="dossier-note">
+      SAR còn dẫn {report.summary.excerpts} mã minh chứng chưa có file. <Link to={`${roundPath(id)}/missing`}>Xem danh sách cần bổ sung</Link>.
     </p>}
     {error && <Alert message={error} onRetry={() => void load()} />}
     {result === null ? <LoadingState /> : result.items.length === 0 ? <EmptyState>Không có minh chứng phù hợp.</EmptyState> : <>
-      <div className="data-table-wrap"><table className="data-table">
-        <thead><tr><th>Mã</th><th>Minh chứng</th><th>Loại</th><th>Trạng thái</th><th>Tiêu chí</th><th>Cập nhật</th><th className="align-right">Thao tác</th></tr></thead>
-        <tbody>{result.items.map((e) => <tr key={e.id}>
-          <td>{e.code ?? "—"}</td>
-          <td>{e.title}{isImageEvidence(e) && <span className="dossier-tag dossier-figures">Ảnh</span>}
-            {(e.docType ?? e.aiDocType) && <span className="dossier-tag" title={e.docType ? "Loại do người duyệt chọn" : "Loại AI đề xuất, chưa được chọn"}>
-              {docTypeLabels[(e.docType ?? e.aiDocType)!]}{e.docType ? "" : " (AI)"}</span>}
-            {(e.summary ?? e.aiSummary) && <><br /><small className="muted-text">{(e.summary ?? e.aiSummary)!.slice(0, 180)}{e.summary ? "" : " (AI)"}</small></>}
-            {e.lmsSource && <><br /><small className="muted-text">{lmsLabels[e.lmsSource]}</small></>}
-            {e.excerptText && <><br /><small className="muted-text">“{e.excerptText.slice(0, 160)}”{e.locator ? ` – ${e.locator}` : ""}</small></>}</td>
-          <td><KindChip kind={e.kind} /></td>
-          <td><Chip kind="ev" value={e.status} label={evidenceStatusLabels[e.status]} />{e.knowledgeStatus && <><br /><KnowledgeChip status={e.knowledgeStatus} /></>}</td>
-          <td title="Dấu ? là liên kết chưa được xác nhận">{requirementCodes(e)}</td>
-          <td>{formatDate(e.updatedAt)}</td>
-          <td><div className="table-actions">
-            {viewableType(e) && <button className="button button--small button--secondary" onClick={() => setDialog({ original: e })}>Xem</button>}
-            {e.kind === "document" && <button className="button button--small" onClick={() => void dossierApi.original(id, e.id).then((b) => saveBlob(b, e.fileName ?? e.title)).catch((c: unknown) => setError(errorInfo(c).message))}>Tải file</button>}
-            {e.kind === "lms_data" && <button className="button button--small" onClick={() => setDialog({ payload: e })}>Xem dữ liệu</button>}
-            {e.kind === "document" && <button className="button button--small" onClick={() => setDialog({ ai: e })}
-              title="Tóm tắt, loại tài liệu và tiêu chí AI đề xuất">{e.aiStatus === "done" ? "AI ✓" : "AI"}</button>}
-            {canWrite && (e.status === "active" || e.status === "temporary") && <button className="button button--small button--danger" onClick={() => void disable(e)}>Vô hiệu hóa</button>}
-          </div></td>
-        </tr>)}</tbody>
-      </table></div>
-      <Pagination page={result.page} totalPages={result.totalPages} totalItems={result.totalItems} onChange={(page) => setFilter({ ...filter, page })} />
+      <ul className="dossier-evlist">{result.items.map((e) => {
+        const type = fileTypeOf(e);
+        const summary = e.summary ?? e.aiSummary;
+        const docType = e.docType ?? e.aiDocType;
+        const live = e.status === "active" || e.status === "temporary";
+        return <li key={e.id} className="dossier-evlist__item">
+          <EvidenceIcon type={type} />
+          <div className="dossier-evlist__body">
+            <div className="dossier-evlist__title">
+              {e.code && <span className="dossier-evlist__code">{e.code}</span>}
+              <Link to={`${roundPath(id)}/evidence/${e.id}`}>{e.title}</Link>
+            </div>
+            <div className="dossier-evlist__meta">
+              <span>{e.lmsSource ? lmsLabels[e.lmsSource] : fileTypeLabels[type]}</span>
+              {docType && <span className="dossier-tag" title={e.docType ? "Loại do người duyệt chọn" : "Loại AI đề xuất, chưa được chọn"}>
+                {docTypeLabels[docType]}{e.docType ? "" : " (AI)"}</span>}
+              {!live && <Chip kind="ev" value={e.status} label={evidenceStatusLabels[e.status]} />}
+              {canWrite && e.knowledgeStatus && <KnowledgeChip status={e.knowledgeStatus} />}
+              <span>Cập nhật {formatDate(e.updatedAt)}</span>
+            </div>
+            {summary && <p className="dossier-evlist__summary">{!e.summary && <span className="dossier-tag">AI tóm tắt</span>} {summary}</p>}
+            {e.excerptText && <p className="dossier-evlist__summary">“{e.excerptText}”{e.locator ? ` – ${e.locator}` : ""}</p>}
+            <div className="dossier-evlist__reqs"><span className="muted-text">Tiêu chí:</span> <RequirementChips links={e.requirements} empty="chưa gắn" /></div>
+          </div>
+          <div className="dossier-evlist__actions">
+            <Link className="button button--small button--secondary" to={`${roundPath(id)}/evidence/${e.id}`}>Xem</Link>
+            {e.kind === "document" && <button type="button" className="button button--small button--ghost" onClick={() => download(e)}>Tải về</button>}
+            {canWrite && <RowMenu label={`Thao tác khác cho ${e.title}`} items={[
+              ...(e.kind === "document" ? [{ label: e.aiStatus === "done" ? "Trợ lý AI (đã phân tích)" : "Trợ lý AI", onSelect: () => setDialog({ ai: e }) }] : []),
+              ...(live ? [{ label: "Vô hiệu hóa", onSelect: () => void disable(e) }] : []),
+            ]} />}
+          </div>
+        </li>;
+      })}</ul>
+      <Pagination page={result.page} totalPages={result.totalPages} totalItems={result.totalItems} onChange={(page) => change({ page: String(page) })} />
     </>}
     {confirmationDialog}
     {dialog === "upload" && <UploadEvidenceDialog onClose={() => setDialog(null)} onSaved={saved} />}
     {dialog === "lms" && <GenerateLmsDialog onClose={() => setDialog(null)} onSaved={saved} />}
-    {dialog && typeof dialog === "object" && "payload" in dialog && <PayloadDialog evidence={dialog.payload} onClose={() => setDialog(null)} />}
-    {dialog && typeof dialog === "object" && "original" in dialog && <OriginalDialog evidence={dialog.original} onClose={() => setDialog(null)} />}
-    {dialog && typeof dialog === "object" && "ai" in dialog && <EvidenceAiDialog evidence={dialog.ai} onClose={() => setDialog(null)}
+    {dialog && typeof dialog === "object" && <EvidenceAiDialog evidence={dialog.ai} onClose={() => setDialog(null)}
       onChanged={() => void Promise.all([load(), reload()])} />}
   </>;
 }

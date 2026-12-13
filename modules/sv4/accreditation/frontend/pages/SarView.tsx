@@ -4,7 +4,7 @@ import { useConfirmDialog } from "../../../../../apps/web/src/components/Dialogs
 import { Alert, EmptyState, errorInfo, formatDate, LoadingState } from "../../../../../apps/web/src/curriculum/ui";
 import { dossierApi } from "../api";
 import type { AiUsageSummary, RequirementCheck, SarDocument, SarSection } from "../types";
-import { checkLabels, Chip, KnowledgeChip, saveBlob, sarLabels, useDossier } from "./dossier-ui";
+import { checkLabels, Chip, KnowledgeChip, readerPath, saveBlob, sarLabels, useDossier } from "./dossier-ui";
 
 const operationLabels: Record<AiUsageSummary["operation"], string> = { claims: "Tách claim", rubric: "Chấm rubric", evidence: "Đọc minh chứng", suggestions: "Gợi ý minh chứng" };
 
@@ -24,7 +24,8 @@ function UsageTable({ usage }: { usage: AiUsageSummary[] }) {
   </details>;
 }
 import { OutlineMapping } from "./OutlineMapping";
-import { analysing, claimsLabels, SarSectionReader, SectionPlace } from "./SarReader";
+import { SectionPlace } from "./SarBlocks";
+import { analysing, claimsLabels } from "./SarReader";
 
 const running = (sar: SarDocument) => sar.status === "uploaded" || sar.status === "cutting" || sar.status === "extracting";
 const cut = (sar: SarDocument) => sar.status === "sectioned" || sar.status === "extracting";
@@ -40,7 +41,6 @@ export function SarView() {
   const [checks, setChecks] = useState<Map<number, RequirementCheck>>(new Map());
   const [usage, setUsage] = useState<AiUsageSummary[]>([]);
   const [notice, setNotice] = useState("");
-  const [reading, setReading] = useState<SarSection | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -83,7 +83,6 @@ export function SarView() {
     catch (caught) { setError(errorInfo(caught).message); }
   }, [id, sarId, sectionCount]);
   useEffect(() => { void loadSections(); }, [loadSections, sarStatus, claimCount]);
-  useEffect(() => { setReading(null); }, [sarId]);
 
   async function act(action: () => Promise<unknown>) {
     setBusy(true); setError("");
@@ -198,7 +197,8 @@ export function SarView() {
                 : check.status === "done" ? <span title={check.error ?? undefined}>{check.counts.addressed}/{check.counts.total} ý đáp ứng</span>
                 : <Chip kind="check" value={check.status} label={checkLabels[check.status]} title={check.error ?? undefined} />}</td>
               <td><div className="table-actions">
-                <button className="button button--small" onClick={() => setReading(section)} title={`${section.textLength.toLocaleString("vi-VN")} ký tự`}>Đọc</button>
+                <Link className="button button--small" to={readerPath(id, { sar: sar.id === report.sar?.id ? null : sar.id, section: section.id })}
+                  title={`${section.textLength.toLocaleString("vi-VN")} ký tự`}>Đọc</Link>
                 {canWrite && <button className="button button--small button--secondary" disabled={busy || analysing(section)}
                   onClick={() => void act(() => dossierApi.analyzeSection(id, sar.id, section.id))}>{analysing(section) ? "Đang phân tích…" : "Phân tích AI"}</button>}
               </div></td>
@@ -206,7 +206,6 @@ export function SarView() {
           })}</tbody>
         </table></div>
       </section>)}
-    {sar && reading && <SarSectionReader id={id} sar={sar} section={reading} onClose={() => setReading(null)} />}
     {confirmationDialog}
   </>;
 }
