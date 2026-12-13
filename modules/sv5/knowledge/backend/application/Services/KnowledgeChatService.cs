@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using ObeAunQa.Modules.Accreditation.Application;
+using ObeAunQa.Modules.Accreditation.Domain.Rules;
 using ObeAunQa.Modules.Knowledge.Domain;
 namespace ObeAunQa.Modules.Knowledge.Application;
 
@@ -22,7 +23,17 @@ public sealed class KnowledgeChatService(IDocumentCatalog catalog, IDocumentLibr
             throw new KnowledgeException(400, "Nhập từ khóa tiêu đề/tên file, tối đa 200 ký tự.");
         var terms = keywords.Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
         if (terms.Length > 12) throw new KnowledgeException(400, "Dùng tối đa 12 từ khóa.");
-        var matches = (await catalog.SearchAsync(terms, ct)).Where(Readable).ToArray();
+        return await ReadyAsync(await catalog.SearchAsync(terms, ct), ct);
+    }
+
+    // SAR questions rarely name the SAR's file, so a title miss falls back to the indexed SARs the caller may read
+    // (only the newest cut SAR of each round is indexed: a few per school). Semantic ranking then picks the passages.
+    private static readonly KnowledgeSearchFilter SarScope = new(SourceKinds: [KnowledgeCodes.Kinds.Sar]);
+
+    // Documents the role may read whose index is ready.
+    private async Task<IReadOnlyList<SourceDocumentInfo>> ReadyAsync(IEnumerable<SourceDocumentInfo> documents, CancellationToken ct)
+    {
+        var matches = documents.Where(Readable).ToArray();
         var ready = (await repository.JobsAsync(matches.Select(d => d.Id).ToArray(), ct)).Select(j => j.DocumentId).ToHashSet();
         return matches.Where(d => ready.Contains(d.Id)).ToArray();
     }
@@ -55,6 +66,8 @@ public sealed class KnowledgeChatService(IDocumentCatalog catalog, IDocumentLibr
             // Ordered alternatives: use the first title/filename query that identifies sources.
             if (found.Count > 0) break;
         }
+        if (found.Count == 0)
+            foreach (var d in await ReadyAsync(await catalog.SearchAsync([], SarScope, ct), ct)) found.TryAdd(d.Id, d);
         var matched = found.Values.ToArray();
         if (matched.Length == 0) return Empty("Tôi chưa tìm thấy tài liệu đã xử lý có tiêu đề/tên file phù hợp. Bạn có thể nói rõ chủ đề hoặc tên quy định cần tra cứu không?", 0, 0);
         if (matched.Length > 20) return Empty("Chủ đề khớp quá nhiều tài liệu. Bạn muốn hỏi quy định nào, thuộc năm học hoặc chương trình nào?", matched.Length, 0);

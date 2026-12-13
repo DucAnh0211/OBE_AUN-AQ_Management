@@ -389,3 +389,25 @@ export type AnalyzeAllResult = { queuedSections: number; noSectionRequirements: 
 export type AiUsageSummary = { operation: "claims" | "rubric" | "evidence" | "suggestions"; model: string; records: number; inputTokens: number; outputTokens: number; calls: number; durationMs: number };
 
 export type KnowledgeStatus = "uploaded" | "queued" | "processing" | "ready" | "failed" | "disabled";
+
+// --- Frozen academic data of an LMS evidence (backend LmsPayloads, schema "lms-evidence/1"): aggregates only.
+export type LmsProgramInfo = { id: number; code: string; name: string; versionId: number; versionCode: string; versionStatus: string };
+export type LmsPloRow = { code: string; statement: string; levelCode: string | null };
+export type LmsCourseRow = { id: number; code: string | null; name: string; credits: number; semester: string | null; displayOrder: number; countsTowardGpa: boolean };
+export type LmsCoursePloRow = { courseCode: string | null; courseName: string; ploCode: string; weightCode: string; progressionCode: string };
+export type LmsCloPloRow = { courseCode: string | null; cloCode: string; ploCode: string };
+export type LmsComponentRow = { code: string; name: string; kind: string; weight: number; maxScore: number; clos: { cloCode: string; percent: number }[] };
+export type LmsCourseScheme = { courseCode: string | null; courseName: string; revision: number; locked: boolean; totalWeight: number; components: LmsComponentRow[]; unassessedClos: string[] };
+export type LmsAggregateRow = { courseCode: string | null; code: string; eligible: number; evaluated: number; achieved: number; missing: number; excluded: number;
+  achievementRate: number | null; dataCoverageRate: number | null; meanScore: number | null; status: string };
+export type LmsGpaPeriodRow = { period: string; students: number; withSemesterGpa: number; meanSemesterGpa: number | null; minSemesterGpa: number | null;
+  maxSemesterGpa: number | null; withCumulativeGpa: number; meanCumulativeGpa: number | null };
+type LmsBase = { schema: string; program: LmsProgramInfo };
+export type LmsSnapshotInfo = { id: string; createdAt: string; schemaVersion?: string; sourceHash: string; status?: string };
+export type LmsPayload =
+  | LmsBase & { source: "plo_catalog"; plos: LmsPloRow[] }
+  | LmsBase & { source: "course_list"; totalCredits: number; courses: LmsCourseRow[] }
+  | LmsBase & { source: "clo_plo_matrix"; plos: string[]; coursePlo: LmsCoursePloRow[]; cloPlo: LmsCloPloRow[]; closWithoutPlo: string[] }
+  | LmsBase & { source: "assessment_scheme"; courses: LmsCourseScheme[] }
+  | LmsBase & { source: "outcome_snapshot"; snapshot: LmsSnapshotInfo; clos: LmsAggregateRow[]; plos: LmsAggregateRow[]; issues: { code: string; message: string }[] }
+  | LmsBase & { source: "gpa_summary"; snapshot: LmsSnapshotInfo; scopeNote: string[]; periods: LmsGpaPeriodRow[] };

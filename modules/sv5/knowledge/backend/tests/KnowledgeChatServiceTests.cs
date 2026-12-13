@@ -22,6 +22,19 @@ public sealed class KnowledgeChatServiceTests
         Assert.Equal(f.Id, citation.DocumentId);
     }
     [Fact]
+    public async Task TitleMissFallsBackToIndexedSarsTheCallerMayRead()
+    {
+        var f = new Fixture { Matches = false, SarFallback = true };
+        var result = await f.Service().AskAsync(new("Tỷ lệ thôi học của CTĐT?"), default);
+        Assert.Single(Assert.Single(result.Parts).Citations);
+        Assert.Equal(new[] { f.Id }, f.RankedDocuments);
+        Assert.Equal(new[] { "sar" }, f.Filter!.SourceKinds!); Assert.Empty(f.FilterTerms!);
+        // The fallback goes through the same role rule: a lecturer never gets a student's personal document.
+        var hidden = new Fixture { Matches = false, SarFallback = true, Scope = "personal", Owner = 9 };
+        var denied = await hidden.Service(new User(7, "lecturer")).AskAsync(new("Tỷ lệ thôi học của CTĐT?"), default);
+        Assert.Empty(denied.Parts); Assert.False(hidden.Embedded);
+    }
+    [Fact]
     public async Task DisabledDuringGenerationNeverReturnsAnswer()
     {
         var f = new Fixture { DisableDuringAnswer = true };
@@ -107,7 +120,8 @@ public sealed class KnowledgeChatServiceTests
     }
     private sealed class Fixture : IDocumentCatalog, IDocumentLibrary, IKnowledgeSearchRepository, IKnowledgeChatPipeline
     {
-        public Guid Id = Guid.NewGuid(); public bool Matches = true, Disabled, Embedded, Answered, DisableDuringAnswer, Fabricate;
+        public Guid Id = Guid.NewGuid(); public bool Matches = true, SarFallback, Disabled, Embedded, Answered, DisableDuringAnswer, Fabricate;
+        public KnowledgeSearchFilter? Filter; public string[]? FilterTerms;
         public string Model = "test"; public Guid[] RankedDocuments = [];
         public KnowledgeChunk Chunk; public IReadOnlyList<KnowledgeChunk>? Sections;
         public Fixture() { Chunk = new() { DocumentId = Id, Ordinal = 1, Text = "Hoàn thành 150 tín chỉ.", Locator = "Trang 2", Embedding = [1, 0] }; }
@@ -115,6 +129,9 @@ public sealed class KnowledgeChatServiceTests
         public KnowledgeChatService Service(ObeAunQa.SharedKernel.ICurrentUser? user = null) => new(this, this, this, this, null, user);
         SourceDocumentInfo Info() => new(Id, "Quy chế", "quyche.pdf", "application/pdf", 1, "hash", 1, DateTime.UtcNow, Disabled ? DateTime.UtcNow : null, Scope, Owner);
         public Task<IReadOnlyList<SourceDocumentInfo>> SearchAsync(string[] terms, CancellationToken ct) => Task.FromResult<IReadOnlyList<SourceDocumentInfo>>(Matches ? [Info()] : []);
+        // The knowledge base search with a filter: the SAR fallback when no title matches.
+        public Task<IReadOnlyList<SourceDocumentInfo>> SearchAsync(string[] terms, KnowledgeSearchFilter? filter, CancellationToken ct)
+        { Filter = filter; FilterTerms = terms; return Task.FromResult<IReadOnlyList<SourceDocumentInfo>>(SarFallback ? [Info()] : []); }
         public Task<SourceDocumentInfo?> FindAsync(Guid id, CancellationToken ct) => Task.FromResult<SourceDocumentInfo?>(Info());
         public Task<IReadOnlyList<IngestionJob>> JobsAsync(Guid[] ids, CancellationToken ct) => Task.FromResult<IReadOnlyList<IngestionJob>>(ids.Length == 0 ? [] : [new() { DocumentId = Id, Status = "ready", Model = Model, Dimensions = 2, ChunkCount = 1 }]);
         public Task<IReadOnlyList<KnowledgeChunk>> ChunkBatchAsync(Guid[] ids, int offset, CancellationToken ct) => Task.FromResult<IReadOnlyList<KnowledgeChunk>>(offset == 0 ? [Chunk] : []);

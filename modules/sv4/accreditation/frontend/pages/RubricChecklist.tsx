@@ -12,10 +12,11 @@ export function RubricChecklist({ sarId, check, hasSection, onChanged, onOpenQuo
   sarId: number; check: RequirementCheck | null; hasSection: boolean;
   onChanged: (check: RequirementCheck) => void; onOpenQuote: (quote: RubricQuote) => void;
 }) {
+  const { canWrite } = useDossier();
   if (!check) return <div className="dossier-rubric">
     <h3>Chấm SAR theo rubric</h3>
-    <p className="muted-text">{hasSection
-      ? "Chưa chấm. “Phân tích tiêu chí này (AI)” sẽ tách claim rồi chấm từng ý kiểm tra của tiêu chí, mỗi kết luận kèm câu trích nguyên văn."
+    <p className="muted-text">{!canWrite ? "Tiêu chí này chưa được chấm theo các ý kiểm tra của Guide AUN-QA."
+      : hasSection ? "Chưa chấm. “Phân tích tiêu chí này (AI)” sẽ tách claim rồi chấm từng ý kiểm tra của tiêu chí, mỗi kết luận kèm câu trích nguyên văn."
       : "SAR không có phần viết cho tiêu chí này. “Phân tích tất cả” ở tab SAR sẽ ghi mọi ý là thiếu mà không cần gọi AI."}</p>
   </div>;
   const c = check.counts;
@@ -27,10 +28,13 @@ export function RubricChecklist({ sarId, check, hasSection, onChanged, onOpenQuo
       {c.missing > 0 && <span>{c.missing} thiếu</span>}
       {c.unclear > 0 && <span>{c.unclear} cần người kiểm tra</span>}
       {c.reviewed > 0 && <span>{c.reviewed} ý đã được người duyệt kết luận</span>}
-      {check.model && <span>· {check.model} ({check.promptVersion}, {check.rubricVersion})</span>}
-      {check.droppedQuotes > 0 && <span title="Câu AI dẫn nhưng không có nguyên văn trong SAR; đã bị loại trước khi lưu">· {check.droppedQuotes} câu trích sai đã loại</span>}
+      {canWrite && check.model && <span>· {check.model} ({check.promptVersion}, {check.rubricVersion})</span>}
+      {canWrite && check.droppedQuotes > 0 && <span title="Câu AI dẫn nhưng không có nguyên văn trong SAR; đã bị loại trước khi lưu">· {check.droppedQuotes} câu trích sai đã loại</span>}
     </div>
-    {check.error && <p className="dossier-note">{check.error}</p>}
+    {!canWrite && check.status === "done" && c.reviewed < c.total && <p className="dossier-note">
+      {c.reviewed === 0 ? "Các kết luận dưới đây do AI đề xuất, chưa được người duyệt xác nhận." : "Ý ghi “AI” là kết luận AI đề xuất, chưa được người duyệt xác nhận."}
+      {" "}Bấm vào câu trích để xem đoạn SAR tương ứng.</p>}
+    {canWrite && check.error && <p className="dossier-note">{check.error}</p>}
     <ol className="dossier-rubric__list">
       {check.findings.map((f) => <Finding key={f.id} sarId={sarId} finding={f} onChanged={onChanged} onOpenQuote={onOpenQuote} />)}
     </ol>

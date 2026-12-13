@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Alert, EmptyState, errorInfo, LoadingState } from "../../../../../apps/web/src/curriculum/ui";
 import { dossierApi } from "../api";
-import type { ClaimStatus, Evidence, EvidenceKind, GapCriterion, SarClaim, SarClaimEvidence, SuggestionResult } from "../types";
-import { Chip, claimLabels, evidenceStatusLabels, GapChip, kindLabels, lmsLabels, saveBlob, useDossier } from "./dossier-ui";
-import { isImageEvidence, OriginalDialog, PayloadDialog, UploadEvidenceDialog, viewableType } from "./EvidenceDialogs";
+import type { ClaimStatus, EvidenceKind, Evidence, GapCriterion, SarClaim, SarClaimEvidence, SuggestionResult } from "../types";
+import { Chip, claimLabels, evidenceStatusLabels, GapChip, gapHints, kindLabels, lmsLabels, requirementsOf, roundPath, useDossier } from "./dossier-ui";
+import { isImageEvidence, UploadEvidenceDialog } from "./EvidenceDialogs";
 import { RequirementSarPart } from "./SarReader";
 
 type Show = ClaimStatus | "all";
-type Dialog = { upload: string } | { payload: Evidence } | { original: Evidence } | null;
+// The upload dialog, empty or for a code the SAR cites.
+type Dialog = { upload: string } | null;
 
 const showLabels: Record<Show, string> = { proposed: "Chờ duyệt", accepted: "Đã chấp nhận", rejected: "Đã bác bỏ", all: "Tất cả" };
 const isLive = (status: string) => status === "active" || status === "temporary";
@@ -38,7 +39,7 @@ export function RequirementView() {
   const [evidence, setEvidence] = useState<Evidence[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<Dialog | "upload">(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
   const [advice, setAdvice] = useState<SuggestionResult | null>(null);
   const [adviceError, setAdviceError] = useState("");
   const [asking, setAsking] = useState(false);
@@ -73,29 +74,37 @@ export function RequirementView() {
     finally { setAsking(false); }
   }
 
-  // Opens what a piece of evidence holds: the file itself, its frozen LMS data, or a download.
-  const open = useCallback((e: Evidence) => {
-    if (e.kind === "lms_data") setDialog({ payload: e });
-    else if (viewableType(e)) setDialog({ original: e });
-    else void dossierApi.original(id, e.id).then((b) => saveBlob(b, e.fileName ?? e.title)).catch((c: unknown) => setError(errorInfo(c).message));
-  }, [id]);
+  // A piece of evidence opens on its own page (file, frozen data or download); Back returns here.
+  const navigate = useNavigate();
+  const open = useCallback((evidenceId: number) => navigate(`${roundPath(id)}/evidence/${evidenceId}`), [id, navigate]);
+  const all = useMemo(() => requirementsOf(report), [report]);
 
   if (!criterion || !requirement) return <Alert message="Tiêu chí không thuộc bộ AUN-QA của đợt kiểm định này." />;
   const sarId = report.sar?.id;
   const review = (ids: number[], status: ClaimStatus) => act(async () => {
     for (const claimId of ids) await dossierApi.reviewClaim(id, sarId!, claimId, status);
   });
+  const at = all.findIndex((r) => r.id === requirement.id);
+  const previous = at > 0 ? all[at - 1] : null;
+  const next = at >= 0 && at < all.length - 1 ? all[at + 1] : null;
 
   return <>
-    <div className="breadcrumbs"><Link to={`/accreditation/rounds/${id}`}>Ma trận tiêu chí</Link><span>/</span><span>Tiêu chí {requirement.code}</span></div>
-    <section className="dossier-criterion">
+    <div className="dossier-crumbs-row">
+      <div className="breadcrumbs"><Link to={`${roundPath(id)}/overview`}>Tổng quan tiêu chí</Link><span>/</span><span>Tiêu chí {requirement.code}</span></div>
+      <nav className="dossier-actions dossier-actions--tight" aria-label="Tiêu chí trước và sau">
+        {previous && <Link className="button button--small button--ghost" to={`${roundPath(id)}/requirements/${previous.id}`}>← {previous.code}</Link>}
+        {next && <Link className="button button--small button--ghost" to={`${roundPath(id)}/requirements/${next.id}`}>{next.code} →</Link>}
+      </nav>
+    </div>
+    <section className="dossier-criterion dossier-requirement-head">
+      <p className="dossier-reading__eyebrow">Tiêu chuẩn {criterion.code}. {criterion.title}</p>
       <h2>Tiêu chí {requirement.code} <GapChip status={requirement.status} /></h2>
-      <p>{requirement.statement}</p>
-      <p className="muted-text">Tiêu chuẩn {criterion.code}. {criterion.title}</p>
+      <p className="dossier-requirement-head__statement">{requirement.statement}</p>
+      <p className="muted-text">{gapHints[requirement.status]}</p>
     </section>
     {error && <Alert message={error} onRetry={() => void load()} />}
     {canWrite && <div className="dossier-actions">
-      <button className="button button--primary" onClick={() => setDialog("upload")} disabled={busy}>Tải minh chứng cho tiêu chí này</button>
+      <button className="button button--primary" onClick={() => setDialog({ upload: "" })} disabled={busy}>Tải minh chứng cho tiêu chí này</button>
       <button className="button button--secondary" onClick={() => void ask()} disabled={asking}>{asking ? "AI đang phân tích…" : "Gợi ý minh chứng (AI)"}</button>
     </div>}
 
@@ -130,16 +139,12 @@ export function RequirementView() {
         onReview={review} onConfirm={(evidenceId, claimId) => void act(() => dossierApi.confirmClaim(id, evidenceId, claimId))} />
       <EvidencePanel criterion={criterion} requirementId={requirementId} requirementCode={requirement.code} claims={claims} evidence={evidence}
         canWrite={canWrite} busy={busy} onOpen={open} onUpload={(code) => setDialog({ upload: code })}
-        onFetch={(evidenceId) => void dossierApi.evidence(id, evidenceId).then(open).catch((c: unknown) => setError(errorInfo(c).message))}
         onConfirm={(e) => void act(() => dossierApi.confirmRequirement(id, e.id, requirementId))}
         onUnlink={(e) => void act(() => dossierApi.unlinkRequirement(id, e.id, requirementId))} />
     </div>
 
-    {dialog && (dialog === "upload" || "upload" in dialog) && <UploadEvidenceDialog requirementIds={[requirementId]}
-      initialCode={dialog === "upload" ? "" : dialog.upload} onClose={() => setDialog(null)}
+    {dialog && <UploadEvidenceDialog requirementIds={[requirementId]} initialCode={dialog.upload} onClose={() => setDialog(null)}
       onSaved={() => { setDialog(null); void Promise.all([load(), reload()]); }} />}
-    {dialog && dialog !== "upload" && "payload" in dialog && <PayloadDialog evidence={dialog.payload} onClose={() => setDialog(null)} />}
-    {dialog && dialog !== "upload" && "original" in dialog && <OriginalDialog evidence={dialog.original} onClose={() => setDialog(null)} />}
   </>;
 }
 
@@ -147,7 +152,9 @@ function ClaimList({ claims, requirementCode, hasSar, roundId, canWrite, busy, o
   claims: SarClaim[] | null; requirementCode: string; hasSar: boolean; roundId: number; canWrite: boolean; busy: boolean;
   onReview: (ids: number[], status: ClaimStatus) => Promise<void>; onConfirm: (evidenceId: number, claimId: number) => void;
 }) {
-  const [show, setShow] = useState<Show>("proposed");
+  // A reader (no review rights) sees what the SAR states, without the review queue: rejected claims are left out.
+  const reader = !canWrite;
+  const [show, setShow] = useState<Show>(reader ? "all" : "proposed");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const counts = useMemo(() => {
     const c = { proposed: 0, accepted: 0, rejected: 0, all: claims?.length ?? 0 };
@@ -157,16 +164,17 @@ function ClaimList({ claims, requirementCode, hasSar, roundId, canWrite, busy, o
   // Nothing left to review: show everything, e.g. right after the last pending claim was decided.
   useEffect(() => { if (claims && counts.proposed === 0) setShow((s) => s === "proposed" ? "all" : s); }, [claims, counts.proposed]);
 
-  const visible = (claims ?? []).filter((c) => show === "all" || c.status === show);
+  const visible = (claims ?? []).filter((c) => reader ? c.status !== "rejected" : show === "all" || c.status === show);
   const chosen = visible.filter((c) => selected.has(c.id)).map((c) => c.id);
   const allChosen = visible.length > 0 && chosen.length === visible.length;
   const toggle = (claimId: number) => setSelected((s) => { const n = new Set(s); if (!n.delete(claimId)) n.add(claimId); return n; });
   const decide = async (ids: number[], status: ClaimStatus) => { await onReview(ids, status); setSelected(new Set()); };
 
-  return <section className="dossier-panel" aria-label="Claim trong SAR">
+  return <section className="dossier-panel" aria-label={reader ? "Nhận định trong SAR" : "Claim trong SAR"}>
     <div className="dossier-panel__head">
-      <h2>Claim trong SAR <span className="dossier-count">{counts.all}</span></h2>
-      {counts.all > 0 && <div className="dossier-segments" role="group" aria-label="Lọc claim theo trạng thái">
+      <h2 title="Claim: khẳng định SAR đưa ra cho tiêu chí, kèm câu trích nguyên văn">
+        {reader ? "Nhận định trong SAR" : "Claim trong SAR"} <span className="dossier-count">{reader ? visible.length : counts.all}</span></h2>
+      {!reader && counts.all > 0 && <div className="dossier-segments" role="group" aria-label="Lọc claim theo trạng thái">
         {(["proposed", "accepted", "rejected", "all"] as Show[]).map((s) => <button key={s} type="button" aria-pressed={show === s}
           onClick={() => { setShow(s); setSelected(new Set()); }}>{showLabels[s]} <span className="dossier-count">{counts[s]}</span></button>)}
       </div>}
@@ -180,10 +188,10 @@ function ClaimList({ claims, requirementCode, hasSar, roundId, canWrite, busy, o
         <button className="button button--small" disabled={busy || chosen.length === 0} onClick={() => void decide(chosen, "rejected")}>✗ Bác bỏ</button>
       </div>
     </div>}
-    {!hasSar ? <EmptyState>Chưa có SAR được cắt theo mục lục. <Link to={`/accreditation/rounds/${roundId}/sar`}>Tải SAR lên</Link>.</EmptyState>
+    {!hasSar ? <EmptyState>Chưa có SAR được cắt theo mục lục.{!reader && <> <Link to={`/accreditation/rounds/${roundId}/sar`}>Tải SAR lên</Link>.</>}</EmptyState>
       : claims === null ? <LoadingState />
-      : claims.length === 0 ? <EmptyState>Chưa có claim cho tiêu chí này. Bấm “Phân tích tiêu chí này (AI)” ở phần trên.</EmptyState>
-      : visible.length === 0 ? <p className="dossier-panel__empty">Không có claim “{showLabels[show].toLowerCase()}”.</p>
+      : claims.length === 0 ? <EmptyState>{reader ? "Chưa có nhận định nào được tách cho tiêu chí này." : "Chưa có claim cho tiêu chí này. Bấm “Phân tích tiêu chí này (AI)” ở phần trên."}</EmptyState>
+      : visible.length === 0 ? <p className="dossier-panel__empty">{reader ? "Không có nhận định nào." : `Không có claim “${showLabels[show].toLowerCase()}”.`}</p>
       : <ol className="dossier-claims">{visible.map((claim) => <li key={claim.id} className={`dossier-claim-row dossier-claim-row--${claim.status}`}>
         {canWrite ? <input type="checkbox" checked={selected.has(claim.id)} disabled={busy} onChange={() => toggle(claim.id)}
           aria-label={`Chọn claim ${claim.ordinal}`} /> : <span />}
@@ -193,7 +201,8 @@ function ClaimList({ claims, requirementCode, hasSar, roundId, canWrite, busy, o
           {quoteAddsSomething(claim) && <details className="dossier-claim-row__quote"><summary>Câu gốc trong SAR</summary><blockquote>{claim.quote}</blockquote></details>}
         </div>
         <div className="dossier-claim-row__side">
-          {claim.status !== "proposed" && <Chip kind="claim" value={claim.status} label={claimLabels[claim.status]} />}
+          {claim.status !== "proposed" ? <Chip kind="claim" value={claim.status} label={claimLabels[claim.status]} />
+            : reader && <span className="dossier-tag" title="AI tách ra, người duyệt chưa xem">chưa duyệt</span>}
           {canWrite && (claim.status === "proposed" ? <>
             <button type="button" className="dossier-icon-button dossier-icon-button--accept" disabled={busy} title="Chấp nhận" aria-label={`Chấp nhận claim ${claim.ordinal}`}
               onClick={() => void decide([claim.id], "accepted")}>✓</button>
@@ -234,9 +243,9 @@ function ClaimMeta({ claim, requirementCode, canWrite, busy, onConfirm }: {
 type Held = { evidenceId: number; title: string; code: string | null; kind: EvidenceKind; confirmed: boolean; direct: Evidence | null; claims: number };
 type Missing = { evidenceId: number; code: string; claims: number };
 
-function EvidencePanel({ criterion, requirementId, requirementCode, claims, evidence, canWrite, busy, onOpen, onFetch, onUpload, onConfirm, onUnlink }: {
+function EvidencePanel({ criterion, requirementId, requirementCode, claims, evidence, canWrite, busy, onOpen, onUpload, onConfirm, onUnlink }: {
   criterion: GapCriterion; requirementId: number; requirementCode: string; claims: SarClaim[] | null; evidence: Evidence[] | null;
-  canWrite: boolean; busy: boolean; onOpen: (e: Evidence) => void; onFetch: (evidenceId: number) => void; onUpload: (code: string) => void;
+  canWrite: boolean; busy: boolean; onOpen: (evidenceId: number) => void; onUpload: (code: string) => void;
   onConfirm: (e: Evidence) => void; onUnlink: (e: Evidence) => void;
 }) {
   const { held, missing, history } = useMemo(() => {
@@ -289,7 +298,7 @@ function EvidencePanel({ criterion, requirementId, requirementCode, claims, evid
                   ? <div className="dossier-ev-item__meta" title="Liên kết do AI đề xuất khi đọc tài liệu">AI: {link.reason}</div> : null;
               })()}
               <div className="dossier-ev-item__actions">
-                <button type="button" className="link-button" onClick={() => h.direct ? onOpen(h.direct) : onFetch(h.evidenceId)}>
+                <button type="button" className="link-button" onClick={() => onOpen(h.evidenceId)}>
                   {h.kind === "lms_data" ? "Xem dữ liệu" : "Xem"}</button>
                 {canWrite && h.direct && !h.confirmed && <button type="button" className="link-button" disabled={busy} onClick={() => onConfirm(h.direct!)}>Xác nhận</button>}
                 {canWrite && h.direct && <button type="button" className="link-button" disabled={busy} onClick={() => onUnlink(h.direct!)}>Gỡ</button>}
