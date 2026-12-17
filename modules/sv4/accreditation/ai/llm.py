@@ -38,7 +38,7 @@ def count(body: dict) -> None:
             usage[key] += value
 
 
-def structured(model: str, schema: type[BaseModel], system: str, payload: dict, timeout: float = 90) -> BaseModel:
+def structured(model: str, schema: type[BaseModel], system: str, payload: dict, timeout: float = 90, max_tokens: int = 4000) -> BaseModel:
     if not settings.API_KEY:
         raise SarError("Chưa cấu hình LLM_API_KEY cho bước tách claim từ SAR.")
     try:
@@ -48,7 +48,7 @@ def structured(model: str, schema: type[BaseModel], system: str, payload: dict, 
                 json={"model": model, "store": False, "temperature": 0,
                       "messages": [{"role": "system", "content": system},
                                    {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-                      "max_completion_tokens": 4000,
+                      "max_completion_tokens": max_tokens,
                       "response_format": {"type": "json_schema", "json_schema": {
                           "name": schema.__name__, "strict": True, "schema": schema.model_json_schema()}}})
         if response.status_code != 200:

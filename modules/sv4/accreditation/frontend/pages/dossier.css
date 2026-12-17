@@ -348,3 +348,30 @@
 .dossier-lms__raw summary { color: var(--muted); cursor: pointer; }
 .dossier-lms__raw .dossier-payload { margin-top: 8px; }
 .dossier-docx { display: block; width: 100%; height: 80vh; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+
+/* AI self-assessment report */
+.sa-title { margin: 0 0 12px; font-family: var(--font-serif); font-size: var(--text-xl); font-weight: 500; }
+.sa-notice { margin: 0 0 12px; color: var(--success); font-size: var(--text-sm); }
+.sa-progress { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--info); font-size: var(--text-sm); }
+.sa-card { margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.sa-card--approved { border-left: 4px solid var(--success); }
+.sa-card--failed { border-left: 4px solid var(--danger); }
+.sa-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 10px; }
+.sa-card__head h3 { margin: 0; font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 500; }
+.sa-card__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sa-card__actions { margin: 12px 0 0; }
+.sa-rating { padding: 1px 8px; border-radius: 10px; background: var(--domain-accreditation-soft); color: var(--domain-accreditation); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sa-rating--suggested { background: var(--bubble); color: var(--ink-soft); font-weight: 400; }
+.sa-part { margin: 10px 0 0; }
+.sa-part h4, .sa-facts h4 { margin: 0 0 4px; color: var(--muted); font-size: var(--text-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.sa-part ul, .sa-facts ul { margin: 0; padding-left: 18px; line-height: 1.6; }
+.sa-part li { margin: 3px 0; overflow-wrap: anywhere; }
+.sa-ref { margin-left: 4px; text-decoration: none; white-space: nowrap; }
+.sa-ref--fact { background: var(--bubble); color: var(--ink-soft); }
+.sa-unsupported { color: var(--ink-soft); }
+.sa-missing { margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--warning-soft); color: var(--warning); font-size: var(--text-xs); white-space: nowrap; }
+.sa-warning { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; background: var(--warning-soft); color: var(--warning); font-size: var(--text-sm); }
+.sa-rationale { margin: 10px 0 0; font-size: var(--text-sm); }
+.sa-editor textarea { font-family: inherit; line-height: 1.5; }
+.sa-facts li { margin: 3px 0; font-size: var(--text-sm); }
+.sa-facts li:target { background: var(--warning-soft); }

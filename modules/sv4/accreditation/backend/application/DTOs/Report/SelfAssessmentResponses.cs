@@ -1,0 +1,56 @@
+namespace ObeAunQa.Modules.Accreditation.Application;
+
+public sealed record SelfAssessmentSummary(
+    long Id,
+    string Title,
+    string Status,
+    long VersionId,
+    DateTime CreatedAt,
+    long CreatedBy,
+    DateTime? ApprovedAt,
+    int Sections,
+    int Drafted,
+    int Approved,
+    long? EvidenceId);
+
+public sealed record SelfAssessmentSectionResponse(
+    long Id,
+    long CriterionId,
+    string CriterionCode,
+    string CriterionTitle,
+    int DisplayOrder,
+    string Status,
+    ReportContent? Content,
+    IReadOnlyList<ReportSource> Sources,
+    int UnsupportedStatements,
+    int? SuggestedRating,
+    int? Rating,
+    string? RatingRationale,
+    string? Model,
+    string? PromptVersion,
+    int DroppedRefs,
+    string? Error,
+    DateTime? GeneratedAt,
+    DateTime UpdatedAt,
+    DateTime? ApprovedAt,
+    int Revision);
+
+public sealed record SelfAssessmentReportResponse(
+    long Id,
+    long AccreditationId,
+    string Title,
+    string Status,
+    long VersionId,
+    string ProgramCode,
+    string ProgramName,
+    string FrameworkCode,
+    string FrameworkVersion,
+    DateTime CreatedAt,
+    long CreatedBy,
+    DateTime UpdatedAt,
+    DateTime? ApprovedAt,
+    long? ApprovedBy,
+    long? EvidenceId,
+    decimal? AverageRating,
+    IReadOnlyList<ReportFact> Facts,
+    IReadOnlyList<SelfAssessmentSectionResponse> Sections);

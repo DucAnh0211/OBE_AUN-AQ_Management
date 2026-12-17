@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from modules.sv4.accreditation.ai import llm, settings
 from modules.sv4.accreditation.ai.classification import evidence as ev
+from modules.sv4.accreditation.ai.classification import report as rp
 from modules.sv4.accreditation.ai.classification import rubric as rb
 from modules.sv4.accreditation.ai.classification import suggestions as sg
 from modules.sv4.accreditation.ai.errors import SarError, TruncatedError
@@ -314,3 +315,72 @@ class IndexTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def report_body(**changes):
+    body = {
+        "programName": "Khoa học máy tính", "frameworkVersion": "4.0", "criterionCode": "1", "criterionTitle": "Kết quả học tập mong đợi",
+        "requirements": [{"code": "1.1", "statement": "ELO được xây dựng theo thang Bloom.", "status": "covered", "checkpoints": ["ELO theo thang Bloom"]}],
+        "sources": [{"ref": "E12", "title": "Quyết định ban hành CTĐT", "kind": "document", "requirements": ["1.1"]},
+                    {"ref": "D1", "title": "Chuẩn đầu ra", "kind": "fact", "detail": "CTĐT có 10 PLO."}],
+        "sarClaims": [],
+    }
+    body.update(changes)
+    return body
+
+
+def statement(text, *refs):
+    return rp.LlmStatement(text=text, refs=list(refs))
+
+
+def report_answer(situation=None, strengths=None, rating=5):
+    return rp.LlmSection(situation=situation if situation is not None else [statement("CTĐT có 10 PLO [D1].", "D1", "E99")],
+                         strengths=strengths if strengths is not None else [statement("PLO được ban hành chính thức.", "e12")],
+                         weaknesses=[statement("Chưa khảo sát bên liên quan.")], improvements=[statement("Khảo sát định kỳ.")],
+                         missingEvidence=["Biên bản khảo sát", "Biên bản khảo sát", " "], rating=rating, ratingRationale="Đạt yêu cầu.")
+
+
+class ReportTests(unittest.TestCase):
+    def test_unoffered_references_are_dropped_and_markers_stripped(self):
+        with patch.object(rp.llm, "structured", return_value=report_answer()):
+            result = rp.write(rp.ReportRequest(**report_body()))
+        self.assertEqual(result["situation"][0]["refs"], ["D1"])
+        self.assertNotIn("[D1]", result["situation"][0]["text"])
+        self.assertEqual(result["strengths"][0]["refs"], ["E12"])
+        self.assertEqual(result["dropped"], 1)
+        self.assertEqual(result["missingEvidence"], ["Biên bản khảo sát"])
+        self.assertEqual(result["rating"], 5)
+        self.assertEqual(result["promptVersion"], "aun-report/1")
+
+    def test_a_draft_without_supported_statements_is_rated_at_most_three(self):
+        answer = report_answer(situation=[statement("Khoa có quy trình.", "E77")], strengths=[], rating=6)
+        with patch.object(rp.llm, "structured", return_value=answer):
+            result = rp.write(rp.ReportRequest(**report_body()))
+        self.assertEqual(result["rating"], 3)
+        self.assertEqual(result["situation"][0]["refs"], [])
+        self.assertIn("hạ mức", result["ratingRationale"])
+
+    def test_bad_requests_are_refused(self):
+        twice = report_body(sources=[{"ref": "E1", "title": "a", "kind": "document"}, {"ref": "E1", "title": "b", "kind": "document"}])
+        with self.assertRaises(SarError):
+            rp.write(rp.ReportRequest(**twice))
+        other = report_body(requirements=[{"code": "2.1", "statement": "s", "status": "empty"}])
+        with self.assertRaises(SarError):
+            rp.write(rp.ReportRequest(**other))
+        with patch.object(rp.llm, "structured", side_effect=TruncatedError("cut")):
+            with self.assertRaises(SarError):
+                rp.write(rp.ReportRequest(**report_body()))
+
+    def test_report_route(self):
+        client, headers = TestClient(app), {"X-Service-Key": KEY}
+        with patch.object(settings, "SERVICE_KEY", KEY), patch.object(settings, "API_KEY", ""):
+            self.assertEqual(client.post("/internal/accreditation/report/criterion", json=report_body(), headers=headers).status_code, 503)
+        with patch.object(settings, "SERVICE_KEY", KEY), patch.object(settings, "API_KEY", "x"), \
+                patch.object(rp.llm, "structured", return_value=report_answer()):
+            response = client.post("/internal/accreditation/report/criterion", json=report_body(), headers=headers)
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertIn("usage", response.json())
+            bad = client.post("/internal/accreditation/report/criterion", json=report_body(requirements=[]), headers=headers)
+            self.assertEqual(bad.status_code, 400)
+            config = client.get("/internal/accreditation/configuration", headers=headers).json()
+            self.assertEqual(config["reportPromptVersion"], "aun-report/1")

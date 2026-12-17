@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { getCurrentUser } from "../../../../shared/frontend/auth-client";
 import type { CurriculumProgram, ProgramCourse, ProgramVersion } from "../../../common/curriculum/frontend/types";
 import { reportingApi, ReportApiError, type ReportDocument, type ReportKind, type ReportPage, type ReportSession } from "./api";
@@ -37,6 +37,8 @@ export function ReportingPage() {
     <div className="admin-heading"><div>
       <h1>Báo cáo học phần, CLO và PLO</h1>
       <p>Tổng hợp cấu trúc chương trình và mapping theo phiên bản. Các chỉ số được tính từ dữ liệu nguồn, không dùng AI.</p>
+      <p className="report-ai-link">Báo cáo tự đánh giá theo AUN-QA do AI soạn nằm trong hồ sơ kiểm định của từng CTĐT:{" "}
+        <Link to="/accreditation">Kiểm định AUN-QA</Link> → mở hồ sơ của đợt kiểm định → thẻ “Báo cáo AI”.</p>
     </div>{session && <button className="button button--ghost" onClick={disconnect}>Ngắt kết nối</button>}</div>
     {!session ? <form className="report-access admin-form" onSubmit={connect}>
       <h2>Truy cập báo cáo</h2><p>Nhập mã truy cập do quản trị viên cấp. Báo cáo chỉ hiển thị các chương trình bạn được phép xem.</p>

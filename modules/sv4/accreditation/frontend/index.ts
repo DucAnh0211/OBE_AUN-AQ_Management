@@ -10,5 +10,5 @@ export const accreditationFrontend: FrontendModuleDefinition = {
   owner: "SV4 - Đức Anh",
   route: "/accreditation",
   summary: "Quản lý bộ tiêu chuẩn, tiêu chí, minh chứng và phân tích khoảng trống.",
-  features: ["Tiêu chí AUN-QA", "Minh chứng", "Nạp tài liệu", "Gap Analysis"],
+  features: ["Tiêu chí AUN-QA", "Minh chứng", "Nạp tài liệu", "Gap Analysis", "Báo cáo tự đánh giá AI"],
 };

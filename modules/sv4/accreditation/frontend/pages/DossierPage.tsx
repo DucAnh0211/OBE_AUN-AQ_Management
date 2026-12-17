@@ -14,6 +14,7 @@ import { MissingEvidenceView } from "./MissingEvidenceView";
 import { RequirementView } from "./RequirementView";
 import { SarReaderPage } from "./SarReaderPage";
 import { SarView } from "./SarView";
+import { SelfAssessmentList, SelfAssessmentReportView } from "./SelfAssessmentView";
 
 const roundLabels = { in_progress: "Đang tự đánh giá", self_assessed: "Đã tự đánh giá", accredited: "Đã kiểm định", not_met: "Chưa đạt" } as const;
 
@@ -40,8 +41,8 @@ export function DossierPage() {
 
   const missing = report && report.summary.excerpts > 0 ? ` (${report.summary.excerpts})` : "";
   const tabs = canWrite
-    ? [["overview", "Tổng quan tiêu chí"], ["read", "Đọc SAR"], ["sar", "SAR & claim"], ["evidence", "Kho minh chứng"], ["missing", `Cần bổ sung${missing}`]]
-    : [["read", "Đọc SAR"], ["overview", "Tổng quan tiêu chí"], ["evidence", "Kho minh chứng"], ["missing", `Cần bổ sung${missing}`]];
+    ? [["overview", "Tổng quan tiêu chí"], ["read", "Đọc SAR"], ["sar", "SAR & claim"], ["evidence", "Kho minh chứng"], ["missing", `Cần bổ sung${missing}`], ["ai-report", "Báo cáo AI"]]
+    : [["read", "Đọc SAR"], ["overview", "Tổng quan tiêu chí"], ["evidence", "Kho minh chứng"], ["missing", `Cần bổ sung${missing}`], ["ai-report", "Báo cáo AI"]];
   const when = report ? `${roundLabels[report.roundStatus]} ${report.roundStatus === "in_progress" ? "từ" : "ngày"} ${formatDay(report.assessedOn)}.` : "";
 
   return (
@@ -77,6 +78,8 @@ export function DossierPage() {
           <Route path="evidence/:evidenceId" element={<EvidenceViewerPage />} />
           <Route path="missing" element={<MissingEvidenceView />} />
           <Route path="requirements/:requirementId" element={<RequirementView />} />
+          <Route path="ai-report" element={<SelfAssessmentList />} />
+          <Route path="ai-report/:reportId" element={<SelfAssessmentReportView />} />
         </Routes>
       </DossierContext.Provider>}
     </section>

@@ -53,6 +53,9 @@ public static class AccreditationModule
         services.AddScoped<GapService>();
         services.AddScoped<IAiUsageRepository, EfAiUsageRepository>();
         services.AddScoped<EvidenceAiService>();
+        services.AddScoped<ISelfAssessmentRepository, EfSelfAssessmentRepository>();
+        services.AddScoped<ISelfAssessmentExporter, SelfAssessmentExporter>();
+        services.AddScoped<SelfAssessmentService>();
         // Knowledge base ingestion (SV4 side of the RAG split); SV5 reads through IKnowledgeIndex / IKnowledgeIngestion.
         services.AddScoped<IKnowledgeIndexRepository, EfKnowledgeIndexRepository>();
         services.AddScoped<KnowledgeIndexer>();
@@ -117,6 +120,7 @@ public static class AccreditationModule
         endpoints.MapEvidenceEndpoints(Descriptor.ApiPrefix);
         endpoints.MapSarEndpoints(Descriptor.ApiPrefix);
         endpoints.MapGapEndpoints(Descriptor.ApiPrefix);
+        endpoints.MapSelfAssessmentEndpoints(Descriptor.ApiPrefix);
         return endpoints;
     }
 }

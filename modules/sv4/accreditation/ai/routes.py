@@ -14,6 +14,7 @@ from modules.sv5.knowledge.ai.extraction import extract as extract_text
 from . import llm, settings
 from .classification import evidence as evidence_ai
 from .classification.claims import ClaimsRequest, extract as extract_claims
+from .classification.report import ReportRequest, write as write_report
 from .classification.rubric import RubricRequest, check as check_rubric
 from .classification.suggestions import SuggestionRequest, suggest
 from .errors import SarError
@@ -21,6 +22,7 @@ from .ingestion import cut as cut_sar
 from .ingestion import layout, outline
 from .prompts.claims import PROMPT_VERSION
 from .prompts.evidence import PROMPT_VERSION as EVIDENCE_PROMPT_VERSION
+from .prompts.report import PROMPT_VERSION as REPORT_PROMPT_VERSION
 from .prompts.rubric import PROMPT_VERSION as RUBRIC_PROMPT_VERSION
 from .prompts.suggestions import PROMPT_VERSION as SUGGESTIONS_PROMPT_VERSION
 
@@ -50,7 +52,7 @@ router = APIRouter(prefix="/internal/accreditation", dependencies=[Depends(autho
 def configuration() -> dict:
     return {"claimsConfigured": bool(settings.API_KEY), "model": settings.MODEL, "promptVersion": PROMPT_VERSION,
             "rubricPromptVersion": RUBRIC_PROMPT_VERSION, "evidencePromptVersion": EVIDENCE_PROMPT_VERSION,
-            "suggestionsPromptVersion": SUGGESTIONS_PROMPT_VERSION,
+            "suggestionsPromptVersion": SUGGESTIONS_PROMPT_VERSION, "reportPromptVersion": REPORT_PROMPT_VERSION,
             "embeddingConfigured": bool(settings.API_KEY), "embeddingModel": settings.EMBEDDING_MODEL,
             "error": None if settings.API_KEY else "Chưa cấu hình LLM_API_KEY trên Python service; SAR chỉ được cắt theo tiêu chí."}
 
@@ -153,6 +155,12 @@ def claims(body: dict) -> dict:
 def rubric(body: dict) -> dict:
     """SAR check of one requirement against its checkpoints, every positive verdict backed by a verbatim quote."""
     return _llm_route(body, RubricRequest, "Yêu cầu chấm SAR theo rubric không hợp lệ.", check_rubric)
+
+
+@router.post("/report/criterion")
+def report_criterion(body: dict) -> dict:
+    """Draft of one AUN-QA criterion of the self-assessment report, every factual statement tied to an offered source."""
+    return _llm_route(body, ReportRequest, "Yêu cầu soạn báo cáo tự đánh giá không hợp lệ.", write_report)
 
 
 @router.post("/evidence/analyze")

@@ -19,6 +19,9 @@ import type {
   SarDocument,
   SarOutlineNode,
   SarSection,
+  SelfAssessmentReport,
+  SelfAssessmentSummary,
+  UpdateReportSectionInput,
   SuggestionResult,
   CriterionInput,
   DirectoryProgram,
@@ -225,4 +228,25 @@ export const dossierApi = {
     request<Evidence>(`${round(id)}/evidences/${evidenceId}/claims/${claimId}/confirm`, { method: "POST" }),
   unlinkClaim: (id: number, evidenceId: number, claimId: number) =>
     request<Evidence>(`${round(id)}/evidences/${evidenceId}/claims/${claimId}`, { method: "DELETE" }),
+
+  // AI self-assessment report: one draft per AUN-QA criterion, edited and approved by a person.
+  reports: (id: number) => request<SelfAssessmentSummary[]>(`${round(id)}/self-assessments`),
+  createReport: (id: number, input: { versionId: number | null; title: string | null }) =>
+    request<SelfAssessmentReport>(`${round(id)}/self-assessments`, { method: "POST", body: JSON.stringify(input) }),
+  report: (id: number, reportId: number) => request<SelfAssessmentReport>(`${round(id)}/self-assessments/${reportId}`),
+  deleteReport: (id: number, reportId: number) => request<void>(`${round(id)}/self-assessments/${reportId}`, { method: "DELETE" }),
+  generateSection: (id: number, reportId: number, sectionId: number) =>
+    request<SelfAssessmentReport>(`${round(id)}/self-assessments/${reportId}/sections/${sectionId}/generate`, { method: "POST" }),
+  updateSection: (id: number, reportId: number, sectionId: number, input: UpdateReportSectionInput) =>
+    request<SelfAssessmentReport>(`${round(id)}/self-assessments/${reportId}/sections/${sectionId}`, { method: "PUT", body: JSON.stringify(input) }),
+  approveSection: (id: number, reportId: number, sectionId: number, revision: number) =>
+    request<SelfAssessmentReport>(`${round(id)}/self-assessments/${reportId}/sections/${sectionId}/approve`, { method: "POST", body: JSON.stringify({ revision }) }),
+  reopenSection: (id: number, reportId: number, sectionId: number, revision: number) =>
+    request<SelfAssessmentReport>(`${round(id)}/self-assessments/${reportId}/sections/${sectionId}/reopen`, { method: "POST", body: JSON.stringify({ revision }) }),
+  approveReport: (id: number, reportId: number) => request<SelfAssessmentReport>(`${round(id)}/self-assessments/${reportId}/approve`, { method: "POST" }),
+  reopenReport: (id: number, reportId: number) => request<SelfAssessmentReport>(`${round(id)}/self-assessments/${reportId}/reopen`, { method: "POST" }),
+  saveReportAsEvidence: (id: number, reportId: number) =>
+    request<SelfAssessmentReport>(`${round(id)}/self-assessments/${reportId}/save-evidence`, { method: "POST" }),
+  exportReport: async (id: number, reportId: number, format: "docx" | "pdf") =>
+    (await send(`${round(id)}/self-assessments/${reportId}/export?format=${format}`)).blob(),
 };

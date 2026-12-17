@@ -65,6 +65,10 @@ public partial class AccreditationDbContext : DbContext
 
     public virtual DbSet<KnowledgeIndexChunk> KnowledgeChunks { get; set; }
 
+    public virtual DbSet<SelfAssessmentReport> SelfAssessmentReports { get; set; }
+
+    public virtual DbSet<SelfAssessmentSection> SelfAssessmentSections { get; set; }
+
     public long? ScopeSchoolId => currentUser?.UniversityId;
     public bool ScopeBypass => currentUser == null || currentUser.IsSystemContext || currentUser.Role == "admin" && currentUser.UniversityId == null;
 

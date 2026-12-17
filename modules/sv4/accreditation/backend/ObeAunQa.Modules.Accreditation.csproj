@@ -8,6 +8,9 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Minio" Version="7.0.0" />
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.3" />
+    <!-- MigraDoc pulls a vulnerable 8.0.x by default; pinned like the Reporting module. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14"><PrivateAssets>all</PrivateAssets><IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets></PackageReference>
@@ -25,6 +28,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="infrastructure/Persistence/Seeding/Data/*.json" />
+    <!-- Same Noto Sans faces as the Reporting module: PDF export of the self-assessment report. -->
+    <EmbeddedResource Include="..\..\..\sv5\reporting\backend\assets\fonts\*.ttf" LinkBase="assets\fonts" />
   </ItemGroup>
 
 </Project>
