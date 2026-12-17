@@ -35,7 +35,8 @@ class AgentState(TypedDict, total=False):
 
 class CurriculumToolCall(retrieval.StrictModel):
     tool: Literal["programs", "versions", "courses", "plos", "clos", "course_plo", "clo_plo",
-                  "offerings", "offering_grades", "outcome_summary", "student_transcript", "my_transcript", "my_outcomes"]
+                  "offerings", "offering_grades", "outcome_summary", "student_transcript", "my_transcript", "my_outcomes",
+                  "my_offerings"]
     programId: int | None
     versionId: int | None
     courseId: int | None

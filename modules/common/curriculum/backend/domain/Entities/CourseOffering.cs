@@ -10,7 +10,8 @@ public sealed class CourseOffering
     public string Code { get; set; } = null!;
     public string GroupName { get; set; } = "";
     public int? Capacity { get; set; }
-    public long? TargetHomeClassId { get; set; }
+    /// <summary>Admin opens registration; students then enroll themselves while the gradebook is still a draft.</summary>
+    public bool RegistrationOpen { get; set; }
     public string GradeStatus { get; set; } = "draft";
     public string? StatusNote { get; set; }
     public DateTime? SubmittedAt { get; set; }

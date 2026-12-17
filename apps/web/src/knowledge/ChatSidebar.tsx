@@ -10,7 +10,7 @@ import { useChatThreads, type Thread } from "./ChatThreads";
 const scopeByRole: Record<UserRole, string> = {
   admin: "Toàn bộ tài liệu, chương trình đào tạo và kết quả học tập của trường đang chọn.",
   school_admin: "Toàn bộ tài liệu, chương trình đào tạo và kết quả học tập của trường.",
-  lecturer: "Tài liệu chung của trường, học phần thuộc bộ môn và các lớp bạn phụ trách.",
+  lecturer: "Tài liệu chung của trường và dữ liệu của các lớp học phần bạn được phân công.",
   student: "Quy chế, tài liệu chung, bảng điểm và chuẩn đầu ra của chính bạn.",
 };
 

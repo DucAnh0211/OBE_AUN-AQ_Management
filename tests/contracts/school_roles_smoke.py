@@ -96,7 +96,7 @@ for i in (1,2):
     check(lecturer.put(op+f"/students/{e['id']}/grades",json={"revision":e["revision"],"schemeRevision":scheme["revision"],"scores":{"A":8,"B":6},"reason":None,"specialMark":None}))
     check(sa.put(f"/api/admin/users/{[student1,student2][i-1]['id']}/program-assignments",json={"ids":[p["id"]]}),204)
     student=next(x for x in check(sa.get(uni+"/students"))["items"] if x["studentCode"]==f"{tag}S{i}")
-    check(sa.put(uni+f"/students/{student['id']}",json={"fullName":student["fullName"],"cohortCode":"K26","status":"studying","homeClassId":None,"userId":[student1,student2][i-1]["id"]}))
+    check(sa.put(uni+f"/students/{student['id']}",json={"fullName":student["fullName"],"cohortCode":"K26","status":"studying","userId":[student1,student2][i-1]["id"]}))
 check(unassigned.get(op+"/students"),403)
 check(sb.get(op+"/students"),(403,404))
 check(s1.get(op+"/students"),403)

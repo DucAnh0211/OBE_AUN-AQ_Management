@@ -32,8 +32,6 @@ internal static class AcademicEndpoints
             Results.Ok(await service.SchemeForOfferingAsync(versionId, offeringId, ct)));
         courses.MapGet("/students", async (long versionId, long offeringId, AcademicService service, CancellationToken ct, int page = 1, string? search = null) =>
             Results.Ok(await service.StudentsAsync(versionId, offeringId, page, search, ct)));
-        courses.MapPost("/students", async (long versionId, long offeringId, EnrollStudent request, AcademicService service, CancellationToken ct) =>
-            Results.Ok(await service.EnrollAsync(versionId, offeringId, request, ct)));
         courses.MapGet("/students/{enrollmentId:long:min(1)}/grades", async (long versionId, long offeringId, long enrollmentId, AcademicService service, CancellationToken ct) =>
             Results.Ok(await service.GradesAsync(versionId, offeringId, enrollmentId, ct)));
         courses.MapPut("/students/{enrollmentId:long:min(1)}/grades", async (long versionId, long offeringId, long enrollmentId, SaveStudentGrades request, AcademicService service, CancellationToken ct) =>
@@ -43,7 +41,7 @@ internal static class AcademicEndpoints
         courses.MapPost("/grades/{action:regex(^(submit|publish|reopen)$)}", async (long versionId, long offeringId, string action, GradeStatusChange? request, AcademicService service, CancellationToken ct) =>
             Results.Ok(await service.ChangeGradeStatusAsync(versionId, offeringId, action, request ?? new(null), ct)));
         courses.MapGet("/import/template", async (long versionId, long offeringId, string mode, AcademicService service, IAcademicSheetReader sheets, CancellationToken ct) => {
-            if (mode is not ("students" or "grades")) AcademicValidator.Invalid("mode", "Chọn loại mẫu sinh viên hoặc điểm.");
+            if (mode != "grades") AcademicValidator.Invalid("mode", "Lớp học phần chỉ có mẫu nhập điểm; sinh viên tự đăng ký vào lớp.");
             var scheme = await service.SchemeForOfferingAsync(versionId, offeringId, ct);
             return Results.File(sheets.Template(mode, scheme), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{mode}-template.xlsx");
         });

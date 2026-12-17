@@ -31,7 +31,8 @@ public sealed class AcademicService(CurriculumService curriculum, IAcademicRepos
         var policy = await repository.PolicyForVersionAsync(versionId, ct);
         var current = await repository.SchemeAsync(versionId, courseId, ct);
         // Học phần dưới 2 tín chỉ được phép chỉ có một điểm đánh giá (Thông tư 08/2021, Điều 9).
-        AcademicValidator.Scheme(request, course.Credits < 2 ? 1 : policy.MinComponents, policy.MinFinalWeight, current.CloCodes);
+        // Các đầu điểm phải phủ đủ CLO của học phần và qua đó mọi PLO gắn với học phần.
+        AcademicValidator.Scheme(request, course.Credits < 2 ? 1 : policy.MinComponents, policy.MinFinalWeight, current.CloCodes ?? [], current.PloCodes, current.CloPlos);
         return await repository.SaveSchemeAsync(versionId, courseId, request, ct);
     }
     public async Task<SchemeTemplateResult> ApplyTemplateAsync(long versionId, ApplySchemeTemplate request, CancellationToken ct)
@@ -61,13 +62,6 @@ public sealed class AcademicService(CurriculumService curriculum, IAcademicRepos
         var query = CurriculumValidator.ListQuery(page, 50, search);
         return await repository.StudentsAsync(offering, query.Page, query.Search, ct);
     }
-    public async Task<EnrollmentInfo> EnrollAsync(long versionId, long offeringId, EnrollStudent request, CancellationToken ct)
-    {
-        if (!IsAdmin) Denied();
-        var offering = await Writable(versionId, offeringId, ct);
-        if (offering.GradeStatus != AcademicCodes.Draft) throw new CurriculumConflictException("grades_not_draft", "Lớp học phần đã nộp hoặc công bố điểm, không thể thêm sinh viên.");
-        return await repository.EnrollAsync(offering, AcademicValidator.Student(request with { AcademicPeriod = offering.AcademicPeriod }), ct);
-    }
     public async Task<StudentGradebook> GradesAsync(long versionId, long offeringId, long enrollmentId, CancellationToken ct)
     {
         var offering = await CourseAccessAsync(versionId, offeringId, false, ct);
@@ -84,13 +78,13 @@ public sealed class AcademicService(CurriculumService curriculum, IAcademicRepos
     }
     public async Task<AcademicImportPreview> ImportAsync(long versionId, long offeringId, AcademicImportRequest request, bool apply, CancellationToken ct)
     {
-        if (request.Mode == "students" && !IsAdmin) Denied();
         var offering = await Writable(versionId, offeringId, ct);
         if (offering.GradeStatus != AcademicCodes.Draft) throw new CurriculumConflictException("grades_not_draft", "Chỉ import khi sổ điểm còn ở trạng thái đang nhập.");
         if (request.OfferingId != offering.Id || request.AcademicPeriod != offering.AcademicPeriod)
             AcademicValidator.Invalid("offeringId", "Bản import không thuộc lớp học phần này. Hãy xem trước lại trong đúng lớp.");
-        if (request.Mode is not ("students" or "grades") || request.Rows is null || request.Rows.Count is < 1 or > 500 || request.Rows.Any(r => r is null))
-            AcademicValidator.Invalid("rows", "Chọn import sinh viên/điểm và từ 1 đến 500 dòng mỗi lần.");
+        // Sinh viên tự đăng ký lớp học phần; import ở lớp học phần chỉ dùng để nhập điểm.
+        if (request.Mode != "grades" || request.Rows is null || request.Rows.Count is < 1 or > 500 || request.Rows.Any(r => r is null))
+            AcademicValidator.Invalid("rows", "Chỉ import điểm, từ 1 đến 500 dòng mỗi lần. Sinh viên tự đăng ký vào lớp học phần.");
         return await repository.ImportAsync(offering, request, apply, user.UserId, ct);
     }
     /// <summary>Giảng viên chính nộp điểm; phòng đào tạo (admin) công bố hoặc trả lại kèm lý do.</summary>

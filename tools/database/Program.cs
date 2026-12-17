@@ -93,6 +93,11 @@ foreach (var (db, schema) in contexts)
     }
 }
 if (args[0] is "migrate" or "initialize") await new AccreditationSeeder(accreditation).SeedAsync();
+if (args[0] is "migrate" or "initialize")
+{
+    var coded = await AcademicAccountBackfill.LecturerCodesAsync(curriculum);
+    if (coded > 0) Console.WriteLine($"curriculum: generated codes for {coded} lecturer account(s).");
+}
 if (args[0] == "initialize" && bool.TryParse(Environment.GetEnvironmentVariable("Database__SeedDemo"), out var seedDemo) && seedDemo)
     Console.WriteLine(await new CurriculumDemoSeeder(curriculum).SeedIfEmptyAsync() ? "Demo V1/V2 seeded and verified using EF Core." : "Existing curriculum detected; demo seed skipped, data unchanged.");
 return 0;

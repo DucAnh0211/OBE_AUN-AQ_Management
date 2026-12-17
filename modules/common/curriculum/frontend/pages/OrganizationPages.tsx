@@ -116,39 +116,33 @@ export function GradingPolicyPage({ isAdmin }: { isAdmin: boolean }) {
   </section>;
 }
 
-function LecturerDialog({ value, departments, onClose, onSaved }: { value: LecturerProfile; departments: (OrgUnit & { universityName: string })[]; onClose: () => void; onSaved: () => void }) {
-  const [code, setCode] = useState(value.lecturerCode ?? ""); const [department, setDepartment] = useState(value.departmentId ? String(value.departmentId) : "");
+function LecturerDialog({ value, onClose, onSaved }: { value: LecturerProfile; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState(value.academicTitle ?? ""); const [degree, setDegree] = useState(value.degree ?? ""); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   async function save(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError("");
-    try { await directoryApi.saveLecturer(value.userId, { lecturerCode: code, departmentId: department ? Number(department) : null, academicTitle: title || null, degree: degree || null }); onSaved(); }
+    try { await directoryApi.saveLecturer(value.userId, { academicTitle: title || null, degree: degree || null }); onSaved(); }
     catch (e) { setError(message(e)); } finally { setBusy(false); }
   }
   return <AcademicDialog title={`Hồ sơ giảng viên · ${value.fullName}`} onClose={busy ? () => {} : onClose}><form className="admin-form" onSubmit={e => void save(e)}><ErrorMessage value={error} />
-    <label>Mã giảng viên<input autoFocus required maxLength={30} value={code} disabled={busy} onChange={e => setCode(e.target.value.toUpperCase())} /></label>
-    <label>Bộ môn<select value={department} disabled={busy} onChange={e => setDepartment(e.target.value)}><option value="">Chưa gán</option>{departments.map(d => <option key={d.id} value={d.id}>{d.universityName} · {d.code} · {d.name}</option>)}</select></label>
-    <div className="academic-form-row"><label>Học hàm<select value={title} disabled={busy} onChange={e => setTitle(e.target.value)}><option value="">Không</option><option>GS</option><option>PGS</option></select></label>
+    <label>Mã giảng viên<input value={value.lecturerCode ?? "Cấp khi lưu hồ sơ"} readOnly disabled /></label>
+    <div className="academic-form-row"><label>Học hàm<select autoFocus value={title} disabled={busy} onChange={e => setTitle(e.target.value)}><option value="">Không</option><option>GS</option><option>PGS</option></select></label>
       <label>Học vị<select value={degree} disabled={busy} onChange={e => setDegree(e.target.value)}><option value="">Chưa cập nhật</option>{["CN", "KS", "ThS", "TS", "TSKH"].map(d => <option key={d}>{d}</option>)}</select></label></div>
+    <p>Mã giảng viên do hệ thống cấp khi tạo tài khoản. Giảng viên không gắn cố định với một bộ môn: được phân công vào lớp học phần nào thì quản lý lớp đó.</p>
     <div className="dialog__actions"><button className="button button--primary" disabled={busy}>{busy ? "Đang lưu…" : "Lưu hồ sơ"}</button></div></form></AcademicDialog>;
 }
 
-/** Hồ sơ giảng viên (mã GV, bộ môn, học hàm, học vị) gắn với tài khoản lecturer. */
+/** Hồ sơ giảng viên (mã GV tự cấp, học hàm, học vị) gắn với tài khoản lecturer. */
 export function LecturersPage() {
-  const [rows, setRows] = useState<LecturerProfile[] | null>(null); const [search, setSearch] = useState(""); const [departments, setDepartments] = useState<(OrgUnit & { universityName: string })[]>([]);
+  const [rows, setRows] = useState<LecturerProfile[] | null>(null); const [search, setSearch] = useState("");
   const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [editing, setEditing] = useState<LecturerProfile | null>(null);
   const load = useCallback(async () => { setError(""); try { setRows(await directoryApi.lecturers(search)); } catch (e) { setError(message(e)); } }, [search]);
   useEffect(() => { const t = setTimeout(() => void load(), 200); return () => clearTimeout(t); }, [load]);
-  useEffect(() => { let active = true; void (async () => {
-    const universities = await directoryApi.universities();
-    const lists = await Promise.all(universities.items.map(async u => (await directoryApi.orgUnits(u.id)).filter(d => d.kind === "department").map(d => ({ ...d, universityName: u.code }))));
-    if (active) setDepartments(lists.flat());
-  })().catch(() => {}); return () => { active = false; }; }, []);
-  return <section className={domainPage("teaching", "academic-page")}><div className="admin-heading"><div><DomainEyebrow domain="teaching" detail="Hồ sơ giảng viên" /><h1>Giảng viên</h1><p>Tài khoản giảng viên lấy từ Quản lý tài khoản; bổ sung mã giảng viên, bộ môn, học hàm và học vị.</p></div></div>
+  return <section className={domainPage("teaching", "academic-page")}><div className="admin-heading"><div><DomainEyebrow domain="teaching" detail="Hồ sơ giảng viên" /><h1>Giảng viên</h1><p>Tài khoản giảng viên lấy từ Quản lý tài khoản, mã giảng viên được cấp tự động. Phân công giảng dạy thực hiện ở từng lớp học phần.</p></div></div>
     <ErrorMessage value={error} /><Notice value={notice} />
     <div className="toolbar"><input aria-label="Tìm giảng viên" placeholder="Họ tên hoặc email" value={search} onChange={e => setSearch(e.target.value)} /></div>
-    {!rows ? !error && <p role="status">Đang tải…</p> : !rows.length ? <p className="empty-state">Không có tài khoản giảng viên phù hợp.</p> : <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Giảng viên</th><th>Email</th><th>Mã GV</th><th>Bộ môn</th><th>Học hàm · Học vị</th><th>Thao tác</th></tr></thead>
-      <tbody>{rows.map(r => <tr key={r.userId}><td>{r.fullName}</td><td>{r.email}</td><td>{r.lecturerCode ?? "—"}</td><td>{r.departmentName ?? "—"}</td><td>{[r.academicTitle, r.degree].filter(Boolean).join(". ") || "—"}</td>
-        <td><button className="button button--small button--secondary" onClick={() => setEditing(r)}>Cập nhật hồ sơ</button></td></tr>)}</tbody></table></div>}
-    {editing && <LecturerDialog value={editing} departments={departments} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setNotice("Đã lưu hồ sơ giảng viên."); void load(); }} />}
+    {!rows ? !error && <p role="status">Đang tải…</p> : !rows.length ? <p className="empty-state">Không có tài khoản giảng viên phù hợp.</p> : <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Mã GV</th><th>Giảng viên</th><th>Email</th><th>Học hàm · Học vị</th><th className="align-right">Thao tác</th></tr></thead>
+      <tbody>{rows.map(r => <tr key={r.userId}><td>{r.lecturerCode ? <strong className="account-code">{r.lecturerCode}</strong> : "—"}</td><td>{r.fullName}</td><td>{r.email}</td><td>{[r.academicTitle, r.degree].filter(Boolean).join(". ") || "—"}</td>
+        <td className="align-right"><button className="button button--small button--secondary" onClick={() => setEditing(r)}>Cập nhật hồ sơ</button></td></tr>)}</tbody></table></div>}
+    {editing && <LecturerDialog value={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setNotice("Đã lưu hồ sơ giảng viên."); void load(); }} />}
   </section>;
 }

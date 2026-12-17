@@ -55,9 +55,10 @@ public sealed class EfModelTests
         Assert.Contains(enrollment.GetForeignKeys(), fk => fk.PrincipalEntityType.ClrType == typeof(CourseOffering) && fk.Properties.Select(p => p.Name).SequenceEqual(new[] { "OfferingId", "ProgramCourseId", "AcademicPeriod" }));
         var offering = db.Model.FindEntityType(typeof(CourseOffering))!;
         Assert.Contains(offering.GetForeignKeys(), fk => fk.PrincipalEntityType.ClrType == typeof(ProgramCourse) && fk.Properties.Select(p => p.Name).SequenceEqual(new[] { "ProgramCourseId", "ProgramVersionId" }));
-        // Lớp học phần = học phần × học kỳ × nhóm lớp, không phụ thuộc lớp sinh hoạt.
+        // Lớp học phần = học phần × học kỳ × nhóm lớp; sinh viên tự đăng ký, không gắn lớp sinh hoạt.
         Assert.Contains(offering.GetIndexes(), i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(new[] { "ProgramCourseId", "AcademicPeriod", "GroupName" }));
-        Assert.Contains(offering.GetForeignKeys(), fk => fk.PrincipalEntityType.ClrType == typeof(HomeClass) && !fk.IsRequired);
+        Assert.Null(offering.FindProperty("TargetHomeClassId"));
+        Assert.Null(db.Model.FindEntityType(typeof(AcademicStudent))!.FindProperty("HomeClassId"));
         Assert.Contains(offering.GetIndexes(), i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(new[] { "Code" }));
         Assert.Contains("nextval", offering.FindProperty("Code")!.GetDefaultValueSql());
         var lecturers = db.Model.FindEntityType(typeof(OfferingLecturer))!;

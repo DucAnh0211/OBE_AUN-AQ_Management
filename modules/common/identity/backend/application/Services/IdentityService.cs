@@ -7,7 +7,8 @@ public sealed class IdentityService(
     IIdentityRepository repository,
     IIdentityTokenService tokens,
     IIdentityPasswordHasher passwordHasher,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAcademicAccountProvisioner? accounts = null)
 {
     public async Task<IssuedSession> LoginAsync(LoginRequest request,string? ip,CancellationToken ct)
     {
@@ -77,8 +78,13 @@ public sealed class IdentityService(
     public async Task<UserProfile> GetCurrentProfileAsync(CancellationToken ct) =>
         ToProfile(await RequireUserAsync(currentUser.UserId,ct));
 
-    public Task<PagedUsers> GetUsersAsync(int page,int pageSize,string? search,CancellationToken ct) =>
-        repository.GetUsersAsync(NormalizePage(page),NormalizePageSize(pageSize),Clean(search),ct);
+    public async Task<PagedUsers> GetUsersAsync(int page,int pageSize,string? search,CancellationToken ct)
+    {
+        var result=await repository.GetUsersAsync(NormalizePage(page),NormalizePageSize(pageSize),Clean(search),ct);
+        if(accounts is null || result.Items.Count==0) return result;
+        var codes=await accounts.CodesAsync(result.Items.Select(u=>u.Id).ToArray(),ct);
+        return result with { Items=result.Items.Select(u=>u with { Code=codes.GetValueOrDefault(u.Id) }).ToArray() };
+    }
 
     public async Task<UserProfile> CreateUserAsync(CreateUserRequest request,string? ip,CancellationToken ct)
     {
@@ -92,8 +98,16 @@ public sealed class IdentityService(
         ValidatePassword(request.TemporaryPassword);
         var placeholder=new SecurityUser(0,email,email,name,string.Empty,role,"active",true,1,0,null,null,DateTime.UtcNow,DateTime.UtcNow);
         var created=await repository.CreateUserAsync(email,email,name,passwordHasher.HashPassword(placeholder,request.TemporaryPassword!),role,true,ct,school);
-        await repository.WriteAuditAsync(currentUser.UserId,"user_created","user",created.Id.ToString(),new{created.Email,created.Role},ip,ct);
-        return ToProfile(created);
+        string? code;
+        try { code=await ProvisionAsync(created.Id,school,role,name,ct); }
+        catch
+        {
+            // Two module stores cannot share a transaction: an account without its lecturer/student record must not survive.
+            await repository.DeleteNewUserAsync(created.Id,CancellationToken.None);
+            throw;
+        }
+        await repository.WriteAuditAsync(currentUser.UserId,"user_created","user",created.Id.ToString(),new{created.Email,created.Role,code},ip,ct);
+        return ToProfile(created) with { Code=code };
     }
 
     public async Task<UserProfile> UpdateUserAsync(long id,UpdateUserRequest request,string? ip,CancellationToken ct)
@@ -112,8 +126,11 @@ public sealed class IdentityService(
             throw new IdentityApiException(409,"last_admin","Hệ thống phải còn ít nhất một admin hoạt động.");
         var updated=await repository.UpdateUserAsync(id,Required(request.FullName,"fullName",150),role,status,ct)
             ?? throw new IdentityApiException(404,"user_not_found","Không tìm thấy người dùng.");
+        // Only a role change creates a record: an older student account may still be waiting to be linked to its imported record.
+        var code=role!=existing.Role ? await ProvisionAsync(id,updated.UniversityId,role,updated.FullName,ct)
+            : accounts is null ? null : (await accounts.CodesAsync([id],ct)).GetValueOrDefault(id);
         await repository.WriteAuditAsync(currentUser.UserId,"user_updated","user",id.ToString(),new{updated.Role,updated.Status},ip,ct);
-        return ToProfile(updated);
+        return ToProfile(updated) with { Code=code };
     }
 
     public async Task ResetPasswordAsync(long id,ResetPasswordRequest request,string? ip,CancellationToken ct)
@@ -140,6 +157,10 @@ public sealed class IdentityService(
         await repository.ReplaceProgramAssignmentsAsync(id,currentUser.UserId,normalized,ct);
         await repository.WriteAuditAsync(currentUser.UserId,"program_assignments_replaced","user",id.ToString(),new{ids=normalized},ip,ct);
     }
+
+    private async Task<string?> ProvisionAsync(long userId,long? school,string role,string fullName,CancellationToken ct) =>
+        accounts is not null && school is long s && role is SystemRoles.Lecturer or SystemRoles.Student
+            ? await accounts.ProvisionAsync(new AcademicAccount(userId,s,role,fullName),ct) : null;
 
     private async Task<IssuedSession> IssueSessionAsync(SecurityUser user,string? ip,CancellationToken ct)
     {

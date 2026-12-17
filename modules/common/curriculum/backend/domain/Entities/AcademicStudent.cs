@@ -6,7 +6,6 @@ public sealed class AcademicStudent
     public long UniversityId { get; set; }
     public string StudentCode { get; set; } = "";
     public string FullName { get; set; } = "";
-    public long? HomeClassId { get; set; }
     public long? ProgramVersionId { get; set; }
     public string? CohortCode { get; set; }
     public string Status { get; set; } = "studying";

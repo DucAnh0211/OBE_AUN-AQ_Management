@@ -41,7 +41,6 @@ public sealed class CurriculumDemoVerifier(CurriculumDbContext db)
         var offerings = db.Set<Domain.Entities.CourseOffering>().Where(o => o.ProgramVersionId == v.Id);
         var enrollments = db.Set<Domain.Entities.CourseEnrollment>().Where(e => offerings.Any(o => o.Id == e.OfferingId));
         Check(await db.Set<Domain.Entities.OrgUnit>().CountAsync(ct) == 2, "academic org units");
-        Check(await db.Set<Domain.Entities.HomeClass>().CountAsync(c => c.ProgramVersionId == v.Id, ct) == 1, "academic home class");
         Check(await db.Set<Domain.Entities.AcademicStudent>().CountAsync(s => s.ProgramVersionId == v.Id, ct) == 4, "academic students");
         Check(await offerings.CountAsync(ct) == 4 && await offerings.CountAsync(o => o.GradeStatus == "published", ct) == 3, "academic offerings");
         Check(await db.Set<Domain.Entities.AssessmentComponent>().CountAsync(c => c.ProgramCourseId != 0 && db.ProgramCourses.Any(p => p.Id == c.ProgramCourseId && p.ProgramVersionId == v.Id), ct) == 6, "academic schemes");

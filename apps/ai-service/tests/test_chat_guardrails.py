@@ -101,9 +101,17 @@ class RoleAgentTests(unittest.TestCase):
         answer, _ = run('Điểm của mình?', lambda method, path, **k: {'source': source, 'data': {}} if path == '/curriculum' else None, steps, 'student')
         self.assertNotIn('thay.nam@uni.edu.vn', answer['notice']); self.assertIn('GPA 3.2', answer['notice'])
 
+    def test_router_prompt_separates_database_tools_from_document_search(self):
+        prompt = system_prompt('student')
+        self.assertIn('PHÂN BIỆT curriculum', prompt)
+        self.assertIn('tôi đang học những môn nào', prompt)
+        self.assertIn('quy chế học lại thế nào', prompt)
+
     def test_prompts_list_only_the_role_tools(self):
         self.assertNotIn('offering_grades', curriculum_prompt('student'))
         self.assertIn('my_outcomes', curriculum_prompt('student'))
+        self.assertIn('my_offerings', curriculum_prompt('student'))
+        self.assertNotIn('my_offerings', curriculum_prompt('lecturer'))
         self.assertNotIn('my_transcript', curriculum_prompt('lecturer'))
         self.assertNotIn('student_transcript', curriculum_prompt('lecturer'))
         self.assertIn('student_transcript', curriculum_prompt('school_admin'))

@@ -2,7 +2,7 @@ using ObeAunQa.Modules.Curriculum.Domain;
 using ObeAunQa.SharedKernel;
 namespace ObeAunQa.Modules.Curriculum.Application;
 
-/// <summary>Lớp học phần: mở theo học phần × học kỳ, phân công giảng viên, nhận sinh viên từ lớp sinh hoạt.</summary>
+/// <summary>Lớp học phần: mở theo học phần × học kỳ, phân công giảng viên, mở/đóng đợt sinh viên tự đăng ký.</summary>
 public sealed class CourseOfferingService(ICourseOfferingRepository repository, CurriculumService curriculum,
     ICurrentUser user, IAccessControlService access, IAcademicStaffDirectory staff)
 {
@@ -26,15 +26,15 @@ public sealed class CourseOfferingService(ICourseOfferingRepository repository, 
         var q = CurriculumValidator.ListQuery(page, 50, search);
         return await Named(await repository.SubjectOfferingsAsync(version, course, q.Page, q.Search, Lecturer, ct), ct);
     }
-    /// <summary>Admin hoặc giảng viên được phân công (mọi vai trò) mới đọc được; ghi kiểm tra thêm trạng thái lưu trữ.</summary>
+    /// <summary>Admin hoặc giảng viên được phân công vào lớp (mọi vai trò, không phụ thuộc bộ môn) mới đọc và ghi được; ghi kiểm tra thêm trạng thái lưu trữ.</summary>
     public async Task<CourseOfferingInfo> AccessAsync(long version, long id, bool write, CancellationToken ct) {
         if (user.Role is not (SystemRoles.Admin or SystemRoles.SchoolAdmin or SystemRoles.Lecturer)) throw new AcademicAccessException();
         var row = await repository.OfferingAsync(version, id, ct);
         if (!SystemRoles.IsAdmin(user.Role) && row.Lecturers.All(l => l.UserId != user.UserId)) throw new AcademicAccessException();
-        if (write && user.Role == SystemRoles.Lecturer && !await repository.CanTeachAsync(id,user.UserId,ct)) throw new AcademicAccessException();
         if (write && row.ReadOnly) throw new CurriculumConflictException("archived", "Học phần hoặc phiên bản đã lưu trữ, không thể nhập thêm dữ liệu.");
         return await Named(row, ct);
     }
+    /// <summary>Lớp học phần luôn được phân công giảng viên ngay khi tạo; giảng viên thuộc bộ môn nào cũng được.</summary>
     public async Task<CourseOfferingInfo> CreateOfferingAsync(long version, CreateCourseOffering request, CancellationToken ct) {
         Admin(); var input = AcademicValidator.Offering(request); await Teachers(input.Lecturers!, ct);
         return await Named(await repository.CreateOfferingAsync(version, input, ct), ct);
@@ -48,10 +48,10 @@ public sealed class CourseOfferingService(ICourseOfferingRepository repository, 
         var lecturers = AcademicValidator.Lecturers(request.Lecturers); await Teachers(lecturers, ct);
         return await Named(await repository.SaveLecturersAsync(version, id, lecturers, ct), ct);
     }
-    public async Task<BulkEnrollResult> EnrollHomeClassAsync(long version, long id, EnrollHomeClass request, CancellationToken ct) {
-        Admin(); var offering = await AccessAsync(version, id, true, ct);
-        if (offering.GradeStatus != AcademicCodes.Draft) throw new CurriculumConflictException("grades_not_draft", "Lớp học phần đã nộp hoặc công bố điểm, không thể thêm sinh viên.");
-        return await repository.EnrollHomeClassAsync(version, id, request.HomeClassId, ct);
+    /// <summary>Admin mở/đóng đăng ký; sinh viên tự đăng ký vào lớp, nhà trường không thêm sinh viên thay.</summary>
+    public async Task<CourseOfferingInfo> SetRegistrationAsync(long version, long id, SetOfferingRegistration request, CancellationToken ct) {
+        Admin(); await AccessAsync(version, id, true, ct);
+        return await Named(await repository.SetRegistrationAsync(version, id, request.Open, ct), ct);
     }
     public Task<IReadOnlyList<AcademicStaffMember>> LecturersAsync(string? search, CancellationToken ct) { Admin(); return staff.SearchAsync(search, ct); }
     public async Task<PagedResult<ProgramCourseResponse>> SubjectsAsync(long version, int page, string? search, CancellationToken ct) {
@@ -64,7 +64,8 @@ public sealed class CourseOfferingService(ICourseOfferingRepository repository, 
     private async Task<CourseOfferingInfo> Named(CourseOfferingInfo row, CancellationToken ct) => (await Named([row], ct))[0];
     private async Task<PagedResult<CourseOfferingInfo>> Named(PagedResult<CourseOfferingInfo> page, CancellationToken ct) =>
         PagedResult<CourseOfferingInfo>.Create(await Named(page.Items, ct), page.Page, page.PageSize, page.TotalItems);
-    private async Task<IReadOnlyList<CourseOfferingInfo>> Named(IReadOnlyList<CourseOfferingInfo> rows, CancellationToken ct) {
+    /// <summary>Fills in lecturer names and e-mails, main lecturer first.</summary>
+    public async Task<IReadOnlyList<CourseOfferingInfo>> Named(IReadOnlyList<CourseOfferingInfo> rows, CancellationToken ct) {
         var people = (await staff.FindManyAsync(rows.SelectMany(r => r.Lecturers.Select(l => l.UserId)).ToArray(), ct)).ToDictionary(p => p.Id);
         return rows.Select(r => r with { Lecturers = r.Lecturers.OrderBy(l => l.Role != AcademicCodes.MainLecturer).ThenBy(l => l.UserId)
             .Select(l => people.TryGetValue(l.UserId, out var p) ? l with { FullName = p.FullName, Email = p.Email } : l).ToArray() }).ToArray();

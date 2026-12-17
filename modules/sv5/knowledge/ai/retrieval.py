@@ -1,5 +1,6 @@
 """Semantic ranking and grounded answers. The .NET caller filters documents first."""
 import json
+import logging
 import math
 import re
 import time
@@ -9,6 +10,18 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from . import settings, guardrails
 from .embeddings import embed
+
+log = logging.getLogger(__name__)
+
+
+def provider_error(response: httpx.Response) -> str:
+    """OpenAI's own reason for a refusal (code: message); it never contains the API key."""
+    try:
+        error = response.json().get("error") or {}
+        reason = ": ".join(str(x) for x in (error.get("code") or error.get("type"), error.get("message")) if x)
+    except Exception:
+        reason = response.text
+    return " ".join(reason.split())[:300]
 from .errors import PipelineError
 from .routes import authorize
 
@@ -94,7 +107,9 @@ def structured(model: str, schema: type[BaseModel], system: str, payload: dict) 
                     "response_format": {"type": "json_schema", "json_schema": {
                         "name": schema.__name__, "strict": True, "schema": schema.model_json_schema()}}})
         if response.status_code != 200:
-            raise PipelineError(f"Dịch vụ rerank/chat trả HTTP {response.status_code}. Kiểm tra model, API key và hạn mức.")
+            reason = provider_error(response)
+            log.warning("OpenAI chat/completions %s for model %s (%s): %s", response.status_code, model, schema.__name__, reason)
+            raise PipelineError(f"Dịch vụ rerank/chat trả HTTP {response.status_code} (model {model}): {reason or 'không rõ lý do'}.")
         choice = response.json()["choices"][0]
         if choice["finish_reason"] != "stop" or choice["message"].get("refusal"):
             raise PipelineError("AI chưa trả được kết quả đầy đủ. Hãy thử lại hoặc thu hẹp câu hỏi.")

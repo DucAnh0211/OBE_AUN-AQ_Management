@@ -17,7 +17,7 @@ export function VersionNav({ versionId, staff }: { versionId: number; staff: boo
   const v = `/curriculum/versions/${versionId}`;
   const groups: [DomainKey, Item[]][] = [
     ["curriculum", [["Học phần", v, true], ["Chuẩn đầu ra", `${v}/plos`], ["HP – PLO", `${v}/course-plo-matrix`], ["CLO – PLO", `${v}/clo-plo-matrix`], ["Kiểm tra dữ liệu", `${v}/validation`], ["Kết quả CLO/PLO", `${v}/outcome-dashboard`]]],
-    ...(staff ? [["teaching", [["Lớp học phần", `${v}/offerings`], ["Lớp sinh hoạt", `${v}/home-classes`]]], ["assessment", [["Cơ cấu điểm", `${v}/assessment-scheme`]]]] as [DomainKey, Item[]][] : []),
+    ...(staff ? [["teaching", [["Lớp học phần", `${v}/offerings`]]], ["assessment", [["Cơ cấu điểm", `${v}/assessment-scheme`]]]] as [DomainKey, Item[]][] : []),
   ];
   return <ScrollingNav label="Chức năng của phiên bản CTĐT">
     {groups.map(([domain, items]) => <div key={domain} className={`section-nav__group domain--${domain}`} role="group" aria-label={domains[domain].label}>

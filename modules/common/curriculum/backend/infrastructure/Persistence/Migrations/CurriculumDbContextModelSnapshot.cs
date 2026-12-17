@@ -46,9 +46,6 @@ namespace ObeAunQa.Modules.Curriculum.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<long?>("HomeClassId")
-                        .HasColumnType("bigint");
-
                     b.Property<long?>("ProgramVersionId")
                         .HasColumnType("bigint");
 
@@ -73,8 +70,6 @@ namespace ObeAunQa.Modules.Curriculum.Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("HomeClassId");
 
                     b.HasIndex("ProgramVersionId");
 
@@ -466,6 +461,9 @@ namespace ObeAunQa.Modules.Curriculum.Infrastructure.Migrations
                     b.Property<long?>("PublishedBy")
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("RegistrationOpen")
+                        .HasColumnType("boolean");
+
                     b.Property<long?>("SchoolId")
                         .HasColumnType("bigint")
                         .HasColumnName("school_id");
@@ -480,17 +478,12 @@ namespace ObeAunQa.Modules.Curriculum.Infrastructure.Migrations
                     b.Property<long?>("SubmittedBy")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("TargetHomeClassId")
-                        .HasColumnType("bigint");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
                         .IsUnique();
 
                     b.HasIndex("SchoolId");
-
-                    b.HasIndex("TargetHomeClassId");
 
                     b.HasIndex("ProgramCourseId", "ProgramVersionId");
 
@@ -822,53 +815,6 @@ namespace ObeAunQa.Modules.Curriculum.Infrastructure.Migrations
 
                             t.HasCheckConstraint("grading_policy_retake", "\"RetakePolicy\" IN ('highest', 'latest')");
                         });
-                });
-
-            modelBuilder.Entity("ObeAunQa.Modules.Curriculum.Domain.Entities.HomeClass", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long?>("AdvisorUserId")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<string>("CohortCode")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<long>("ProgramVersionId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long?>("SchoolId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("school_id");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AdvisorUserId");
-
-                    b.HasIndex("SchoolId");
-
-                    b.HasIndex("ProgramVersionId", "Code")
-                        .IsUnique();
-
-                    b.ToTable("home_classes", "curriculum");
                 });
 
             modelBuilder.Entity("ObeAunQa.Modules.Curriculum.Domain.Entities.ImportBatch", b =>
@@ -1729,11 +1675,6 @@ namespace ObeAunQa.Modules.Curriculum.Infrastructure.Migrations
 
             modelBuilder.Entity("ObeAunQa.Modules.Curriculum.Domain.Entities.AcademicStudent", b =>
                 {
-                    b.HasOne("ObeAunQa.Modules.Curriculum.Domain.Entities.HomeClass", null)
-                        .WithMany()
-                        .HasForeignKey("HomeClassId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("ObeAunQa.Modules.Curriculum.Domain.Entities.ProgramVersion", null)
                         .WithMany()
                         .HasForeignKey("ProgramVersionId")
@@ -1846,11 +1787,6 @@ namespace ObeAunQa.Modules.Curriculum.Infrastructure.Migrations
 
             modelBuilder.Entity("ObeAunQa.Modules.Curriculum.Domain.Entities.CourseOffering", b =>
                 {
-                    b.HasOne("ObeAunQa.Modules.Curriculum.Domain.Entities.HomeClass", null)
-                        .WithMany()
-                        .HasForeignKey("TargetHomeClassId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("ObeAunQa.Modules.Curriculum.Domain.Entities.ProgramCourse", "ProgramCourse")
                         .WithMany()
                         .HasForeignKey("ProgramCourseId", "ProgramVersionId")
@@ -1942,15 +1878,6 @@ namespace ObeAunQa.Modules.Curriculum.Infrastructure.Migrations
                     b.HasOne("ObeAunQa.Modules.Curriculum.Domain.Entities.University", null)
                         .WithMany()
                         .HasForeignKey("UniversityId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("ObeAunQa.Modules.Curriculum.Domain.Entities.HomeClass", b =>
-                {
-                    b.HasOne("ObeAunQa.Modules.Curriculum.Domain.Entities.ProgramVersion", null)
-                        .WithMany()
-                        .HasForeignKey("ProgramVersionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

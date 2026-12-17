@@ -23,6 +23,7 @@ public sealed class IdentityRepository(IdentityDbContext db, ICurrentUser curren
         { throw new IdentityApiException(409,"email_exists","Email đã được sử dụng."); }
         return (await FindByIdAsync(user.Id,ct))!;
     }
+    public Task DeleteNewUserAsync(long id,CancellationToken ct) => db.Users.Where(u=>u.Id==id).ExecuteDeleteAsync(ct);
     public async Task RecordFailedLoginAsync(long id,bool lockAccount,CancellationToken ct) =>
         await db.Users.Where(u=>u.Id==id).ExecuteUpdateAsync(s=>s.SetProperty(u=>u.FailedLoginCount,u=>lockAccount?0:u.FailedLoginCount+1)
             .SetProperty(u=>u.LockedUntil,u=>lockAccount?DateTime.UtcNow.AddMinutes(15):u.LockedUntil).SetProperty(u=>u.UpdatedAt,DateTime.UtcNow),ct);

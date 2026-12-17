@@ -9,8 +9,8 @@ import { offeringApi } from "../api/offerings";
 import { AcademicDialog } from "../components/AcademicDialog";
 import { AcademicImportDialog, offeringImportTarget } from "../components/AcademicImportDialog";
 import type { PagedResult, ProgramCourse } from "../types";
-import { componentKinds, specialMarks, type AssessmentComponent, type AssessmentCoverage, type AssessmentScheme, type ComponentKind, type Enrollment, type GradeBand, type Gradebook, type GradingPolicy } from "../types/academics";
-import type { HomeClass, OrgUnit } from "../types/directory";
+import { componentKinds, outcomeGaps, specialMarks, type AssessmentComponent, type AssessmentCoverage, type AssessmentScheme, type ComponentKind, type Enrollment, type GradeBand, type Gradebook, type GradingPolicy } from "../types/academics";
+import type { OrgUnit } from "../types/directory";
 import { gradeStatusLabels, type CourseOffering } from "../types/offerings";
 import { DomainEyebrow, domainPage, type DomainKey } from "../components/Domain";
 import { GradeStatusStepper } from "../components/GradeStatusStepper";
@@ -37,18 +37,19 @@ export function AssessmentOverviewPage() {
   const { version, program } = useVersionContext(versionId);
   const [rows, setRows] = useState<AssessmentCoverage[] | null>(null); const [error, setError] = useState("");
   useEffect(() => { let active = true; void academicApi.coverage(versionId).then(r => { if (active) setRows(r); }).catch(e => { if (active) setError(message(e)); }); return () => { active = false; }; }, [versionId]);
-  const done = rows?.filter(r => r.componentCount > 0 && !r.unmappedComponents.length && !r.unassessedClos.length).length ?? 0;
+  const gap = (r: AssessmentCoverage) => r.unassessedClos.length > 0 || (r.uncoveredPlos?.length ?? 0) > 0;
+  const done = rows?.filter(r => r.componentCount > 0 && !r.unmappedComponents.length && !gap(r)).length ?? 0;
   return <section className={domainPage("assessment", "academic-page")}><div className="breadcrumbs"><Link to={`/curriculum/versions/${versionId}`}>Danh sách học phần</Link><span>/</span><span>Cơ cấu điểm</span></div>
-    <div className="admin-heading"><div><DomainEyebrow domain="assessment" detail={version?.versionCode} /><h1>Cơ cấu điểm theo đề cương học phần</h1><p>Mỗi học phần có cơ cấu đánh giá riêng trong đề cương; mỗi đầu điểm cần chỉ rõ CLO được đánh giá để tính mức đạt chuẩn đầu ra.</p></div>
+    <div className="admin-heading"><div><DomainEyebrow domain="assessment" detail={version?.versionCode} /><h1>Cơ cấu điểm theo đề cương học phần</h1><p>Mỗi học phần có cơ cấu đánh giá riêng trong đề cương. Các đầu điểm phải phủ đủ mọi CLO của học phần và qua mapping CLO–PLO phủ đủ mọi PLO gắn với học phần; giảng viên không nộp được điểm khi cơ cấu còn thiếu.</p></div>
       {program && <div className="admin-heading__actions"><Link className="button button--secondary" to={`/curriculum/universities/${program.universityId}/grading-policy`}>Quy chế & thang điểm</Link></div>}</div>
     <VersionNav versionId={versionId} staff />
     <ErrorMessage value={error} />
     {rows && <SummaryCard label="Tình trạng đề cương" items={[["Học phần", rows.length], ["Đã đủ cơ cấu và liên kết CLO", done], ["Chưa có cơ cấu điểm", rows.filter(r => !r.componentCount).length],
-      ["Còn CLO chưa được đánh giá", rows.filter(r => r.unassessedClos.length).length]]} />}
-    {!rows ? !error && <p role="status">Đang tải…</p> : <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Học phần</th><th>Tình trạng</th><th>Đầu điểm</th><th>Đầu điểm chưa gắn CLO</th><th>CLO chưa được đánh giá</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+      ["Còn CLO/PLO chưa được đánh giá", rows.filter(gap).length]]} />}
+    {!rows ? !error && <p role="status">Đang tải…</p> : <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Học phần</th><th>Tình trạng</th><th>Đầu điểm</th><th>Đầu điểm chưa gắn CLO</th><th>CLO chưa được đánh giá</th><th>PLO chưa được đánh giá</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
       <tbody>{rows.map(r => <tr key={r.courseId}><td><Link className="table-link" to={`/curriculum/versions/${versionId}/courses/${r.courseId}/assessment`}><strong>{r.courseCode}</strong> · {r.courseName}</Link></td>
-        <td>{!r.componentCount ? <Chip tone="grade-draft">Chưa có</Chip> : r.unmappedComponents.length || r.unassessedClos.length ? <Chip tone="grade-submitted">Thiếu liên kết CLO</Chip> : <Chip tone="pass">Đầy đủ</Chip>}</td>
-        <td>{r.componentCount || "—"}</td><td>{r.unmappedComponents.join(", ") || "—"}</td><td>{r.unassessedClos.join(", ") || "—"}</td>
+        <td>{!r.componentCount ? <Chip tone="grade-draft">Chưa có</Chip> : r.unmappedComponents.length || gap(r) ? <Chip tone="grade-submitted">Chưa phủ đủ CLO/PLO</Chip> : <Chip tone="pass">Đầy đủ</Chip>}</td>
+        <td>{r.componentCount || "—"}</td><td>{r.unmappedComponents.join(", ") || "—"}</td><td>{r.unassessedClos.join(", ") || "—"}</td><td>{r.uncoveredPlos?.join(", ") || "—"}</td>
         <td className="align-right"><Link className="button button--small button--secondary" to={`/curriculum/versions/${versionId}/courses/${r.courseId}/assessment`}>Đề cương đánh giá</Link></td></tr>)}</tbody></table></div>}
   </section>;
 }
@@ -85,7 +86,8 @@ export function CourseAssessmentPage({ isAdmin }: { isAdmin: boolean }) {
     totalUnits !== 10000 && rows.length ? `Tổng trọng số là ${(totalUnits / 100).toFixed(2)}%, cần đúng 100%.` : "",
     rows.length && rows.length < minComponents ? `Quy chế yêu cầu tối thiểu ${minComponents} đầu điểm.` : "",
     policy?.minFinalWeight && rows.length && finalWeight < policy.minFinalWeight ? `Đánh giá cuối kỳ cần tối thiểu ${policy.minFinalWeight}% (hiện ${finalWeight}%).` : "",
-    ...cloCodes.filter(code => !rows.some(r => Number(r.clos[code]) > 0)).map(code => `${code} chưa được đầu điểm nào đánh giá.`),
+    ...(scheme ? outcomeGaps(rows, scheme).clos.map(code => `${code} chưa được đầu điểm nào đánh giá.`) : []),
+    ...(scheme ? outcomeGaps(rows, scheme).plos.map(code => `${code} (PLO của học phần) chưa được đánh giá qua CLO nào — kiểm tra mapping CLO–PLO hoặc liên kết đầu điểm với CLO đóng góp cho ${code}.`) : []),
   ].filter(Boolean);
   function update(i: number, value: Partial<Draft>) { setRows(list => list.map((r, j) => j === i ? { ...r, ...value } : r)); setNotice(""); setError(""); }
   async function save(e: FormEvent) {
@@ -107,7 +109,7 @@ export function CourseAssessmentPage({ isAdmin }: { isAdmin: boolean }) {
   }
   async function template() {
     setBusy(true); setError(""); setNotice("");
-    try { const r = await academicApi.applyTemplate(versionId, courseId); setNotice(`Đã áp dụng cơ cấu này cho ${r.updatedCourses} học phần chưa có cơ cấu; ${r.skippedCourses} học phần đã có cơ cấu được giữ nguyên.`); }
+    try { const r = await academicApi.applyTemplate(versionId, courseId); setNotice(`Đã áp dụng cơ cấu này cho ${r.updatedCourses} học phần chưa có cơ cấu; ${r.skippedCourses} học phần đã có cơ cấu được giữ nguyên. Mẫu chỉ chép đầu điểm và trọng số: cần gắn CLO cho từng học phần trước khi giảng viên nộp điểm.`); }
     catch (e) { setError(message(e)); } finally { setBusy(false); }
   }
   return <section className={domainPage("assessment", "academic-page")}><CourseHeading course={course} versionId={versionId} domain="assessment" />
@@ -136,7 +138,7 @@ export function CourseAssessmentPage({ isAdmin }: { isAdmin: boolean }) {
       {rows.length > 0 && <div className="weight-total" aria-hidden="true"><span>Tổng trọng số: <strong>{(totalUnits / 100).toFixed(2)}%</strong> / 100%</span>
         <span className="weight-total__bar"><span style={{ width: `${Math.min(100, totalUnits / 100)}%` }} className={totalUnits === 10000 ? "is-ok" : totalUnits > 10000 ? "is-over" : ""} /></span></div>}
       <div aria-live="polite">{hints.length > 0 ? <ul className="academic-hints">{hints.map(h => <li key={h}>{h}</li>)}</ul>
-        : rows.length > 0 && <ul className="academic-hints academic-hints--ok"><li>✓ Cơ cấu điểm hợp lệ theo quy chế; mọi CLO đều được đánh giá.</li></ul>}</div>
+        : rows.length > 0 && <ul className="academic-hints academic-hints--ok"><li>✓ Cơ cấu điểm hợp lệ theo quy chế; mọi CLO và PLO của học phần đều được đánh giá.</li></ul>}</div>
       {editable && <div className="dialog__actions">
         {!structureLocked && <button type="button" className="button button--secondary" disabled={busy || rows.length >= 20} onClick={() => setRows(list => [...list, { code: "", name: "", kind: "process", weight: "", maxScore: "10", clos: {} }])}>Thêm đầu điểm</button>}
         {!!scheme?.components.length && <button type="button" className="button button--ghost" disabled={busy} onClick={() => void template()}>Dùng làm mẫu cho học phần chưa có cơ cấu</button>}
@@ -149,7 +151,6 @@ function OfferingSummary({ offering, versionId }: { offering: CourseOffering; ve
   return <SummaryCard label="Thông tin lớp học phần" items={[
     ["Mã lớp học phần", <strong key="c">{offering.code}</strong>],
     ["Học kỳ · Nhóm", `${offering.academicPeriod} · ${offering.groupName}`],
-    ["Lớp sinh hoạt", offering.targetHomeClassCode ?? "Nhiều lớp / không gắn"],
     ["Giảng viên", <LecturerList key="l" offering={offering} />],
     ["Sĩ số", <Capacity key="s" count={offering.studentCount} capacity={offering.capacity} />],
   ]} actions={<Link className="button button--secondary button--small" to={`/curriculum/versions/${versionId}/courses/${offering.programCourseId}/assessment`}>Đề cương đánh giá</Link>} />;
@@ -175,8 +176,7 @@ export function CourseStudentsPage({ isAdmin, userId }: { isAdmin: boolean; user
   const [course, setCourse] = useState<ProgramCourse | null>(null); const [scheme, setScheme] = useState<AssessmentScheme | null>(null);
   const [rows, setRows] = useState<PagedResult<Enrollment> | null>(null);
   const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [loading, setLoading] = useState(true);
-  const [dialog, setDialog] = useState<"add" | "import" | "homeClass" | "reopen" | null>(null); const [code, setCode] = useState(""); const [name, setName] = useState(""); const [busy, setBusy] = useState(false);
-  const [homeClasses, setHomeClasses] = useState<HomeClass[]>([]); const [homeClass, setHomeClass] = useState(""); const [reason, setReason] = useState("");
+  const [dialog, setDialog] = useState<"import" | "reopen" | null>(null); const [busy, setBusy] = useState(false); const [reason, setReason] = useState("");
   const load = useCallback(async () => {
     const id = ++loadId.current; setError(""); setLoading(true); setRows(null);
     try {
@@ -189,14 +189,12 @@ export function CourseStudentsPage({ isAdmin, userId }: { isAdmin: boolean; user
   useEffect(() => { setDialog(null); setNotice(""); setRows(null); setOffering(null); setCourse(null); setPage(1); setSearch(""); }, [versionId, offeringId]);
   const writable = !!offering && !offering.readOnly && !!course && offering.gradeStatus === "draft";
   async function run(action: () => Promise<string>) { setError(""); setBusy(true); try { const text = await action(); setDialog(null); setNotice(text); await load(); } catch (e) { setError(message(e)); } finally { setBusy(false); } }
-  const add = (e: FormEvent) => { e.preventDefault(); void run(async () => { await academicApi.enroll(versionId, offeringId, code, name, period); setCode(""); setName(""); return "Đã thêm sinh viên vào lớp học phần."; }); };
-  const enrollClass = (e: FormEvent) => { e.preventDefault(); void run(async () => { const r = await offeringApi.enrollHomeClass(versionId, offeringId, Number(homeClass)); return `Đã thêm ${r.added} sinh viên; bỏ qua ${r.skipped}.${r.messages.length ? " " + r.messages.slice(0, 5).join(" ") : ""}`; }); };
   const status = (action: "submit" | "publish" | "reopen") => {
     if (action === "reopen") { setReason(""); setDialog("reopen"); return; }
     void run(async () => { await academicApi.gradeStatus(versionId, offeringId, action, null); return action === "submit" ? "Đã nộp điểm. Phòng đào tạo sẽ kiểm tra và công bố." : "Đã công bố điểm; kết quả được đưa vào bảng điểm sinh viên."; });
   };
-  function openHomeClass() { setError(""); setHomeClass(offering?.targetHomeClassId ? String(offering.targetHomeClassId) : ""); setDialog("homeClass");
-    void directoryApi.homeClasses(versionId, 1, "").then(r => setHomeClasses(r.items)).catch(e => setError(message(e))); }
+  const toggleRegistration = () => { if (offering) void run(async () => { const o = await offeringApi.setRegistration(versionId, offeringId, !offering.registrationOpen);
+    return o.registrationOpen ? "Đã mở đăng ký. Sinh viên của CTĐT có thể tự đăng ký vào lớp." : "Đã đóng đăng ký lớp học phần."; }); };
   const offeringsLink = `/curriculum/versions/${versionId}/offerings?${new URLSearchParams({ period })}`;
   return <section className={domainPage("assessment", "academic-page")}>
     <CourseHeading course={course} versionId={versionId} domain="assessment" detail={offering ? `Sổ điểm lớp học phần ${offering.code}` : undefined}
@@ -205,25 +203,20 @@ export function CourseStudentsPage({ isAdmin, userId }: { isAdmin: boolean; user
     {offering && <GradebookWorkflow offering={offering} isAdmin={isAdmin} userId={userId} busy={busy} onAction={status} />}
     <ErrorMessage value={error} /><Notice value={notice} />
     {period && <><div className="toolbar academic-roster-toolbar"><h2>Sinh viên</h2><input aria-label="Tìm sinh viên" placeholder="Tìm MSSV hoặc họ tên" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
-      <button className="button button--secondary" disabled={!writable || loading} onClick={() => { setError(""); setDialog("add"); }}>Thêm sinh viên</button>
-      <button className="button button--secondary" disabled={!writable || loading} onClick={() => { setError(""); setDialog("import"); }}>Import sinh viên / điểm</button>
+      <button className="button button--secondary" disabled={!writable || loading || !rows?.totalItems} onClick={() => { setError(""); setDialog("import"); }}>Import điểm</button>
       <Link className="button button--secondary" to={`/curriculum/versions/${versionId}/offerings/${offeringId}/grade-grid`}>Bảng nhập điểm</Link>
-      {isAdmin && <button className="button button--secondary" disabled={!writable || loading} onClick={openHomeClass}>Thêm cả lớp sinh hoạt</button>}</div>
-      {!scheme?.components.length && <p className="academic-notice">Học phần chưa có cơ cấu điểm trong đề cương. Vẫn có thể thêm sinh viên; admin cần cấu hình trước khi nhập điểm.</p>}
-      {loading ? <p role="status">Đang tải…</p> : !rows?.items.length ? <p className="empty-state">Chưa có sinh viên trong lớp học phần hoặc không có kết quả tìm kiếm.</p> : <><div className="data-table-wrap"><table className="data-table"><thead><tr><th>MSSV</th><th>Họ tên</th><th>Lớp SH</th><th>Lần học</th><th>Đầu điểm</th><th className="align-right">Điểm HP</th><th>Điểm chữ</th><th className="align-right">Hệ 4</th><th>Kết quả</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+      {isAdmin && offering && <button className="button button--secondary" disabled={busy || loading || offering.readOnly || (!offering.registrationOpen && (offering.gradeStatus !== "draft" || !offering.lecturers.length))}
+        onClick={toggleRegistration}>{offering.registrationOpen ? "Đóng đăng ký" : "Mở đăng ký"}</button>}</div>
+      <p className="academic-notice">Sinh viên tự đăng ký vào lớp học phần {offering?.registrationOpen ? "— đợt đăng ký đang mở." : "khi phòng đào tạo mở đăng ký — hiện đang đóng."} Nhà trường không thêm sinh viên thay; giảng viên nhập điểm cho sinh viên đã đăng ký.</p>
+      {!scheme?.components.length && <p className="academic-notice">Học phần chưa có cơ cấu điểm trong đề cương; admin cần cấu hình (phủ đủ CLO/PLO) trước khi nhập điểm.</p>}
+      {loading ? <p role="status">Đang tải…</p> : !rows?.items.length ? <p className="empty-state">Chưa có sinh viên đăng ký lớp học phần hoặc không có kết quả tìm kiếm.</p> : <><div className="data-table-wrap"><table className="data-table"><thead><tr><th>MSSV</th><th>Họ tên</th><th>Lần học</th><th>Đầu điểm</th><th className="align-right">Điểm HP</th><th>Điểm chữ</th><th className="align-right">Hệ 4</th><th>Kết quả</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
         <tbody>{rows.items.map(s => { const grades = `/curriculum/versions/${versionId}/offerings/${offeringId}/students/${s.id}/grades`; return <tr key={s.id}><td>{s.studentCode}</td><td><Link className="table-link" to={grades}>{s.fullName}</Link></td>
-          <td>{s.homeClassCode ?? "—"}</td><td><AttemptChip kind={s.attemptKind} /></td><td>{s.specialMark ? <Chip tone="grade-draft" dot={false}>Điểm {s.specialMark}</Chip> : `${s.gradedComponents}/${scheme?.components.length ?? 0}`}</td>
+          <td><AttemptChip kind={s.attemptKind} /></td><td>{s.specialMark ? <Chip tone="grade-draft" dot={false}>Điểm {s.specialMark}</Chip> : `${s.gradedComponents}/${scheme?.components.length ?? 0}`}</td>
           <td className="align-right">{s.totalScore == null ? <span className="muted-inline">{s.specialMark ? "—" : "Chưa đủ"}</span> : score(s.totalScore)}</td><td><LetterChip letter={s.letterGrade} /></td><td className="align-right">{score(s.gradePoint)}</td>
           <td><ResultChip passed={s.passed} letter={s.letterGrade} provisional={!s.published} /></td>
           <td className="align-right"><Link className="button button--small button--secondary" to={grades}>Xem / nhập điểm</Link></td></tr>; })}</tbody></table></div>
         <Pager page={page} totalPages={rows.totalPages} label={`${rows.totalItems} sinh viên`} onPage={setPage} /></>}
     </>}
-    {dialog === "add" && <AcademicDialog title={`Thêm sinh viên · ${offering?.code}`} onClose={busy ? () => {} : () => setDialog(null)}><form className="admin-form" onSubmit={add}><ErrorMessage value={error} />
-      <label>Mã sinh viên<input autoFocus required maxLength={30} value={code} disabled={busy} onChange={e => setCode(e.target.value)} /></label><label>Họ và tên<input required minLength={2} maxLength={200} value={name} disabled={busy} onChange={e => setName(e.target.value)} /></label>
-      <p>Mã sinh viên được nhận diện trong cùng trường. Sinh viên đã học học phần này ở học kỳ trước được ghi nhận là học lại hoặc học cải thiện.</p><div className="dialog__actions"><button className="button button--primary" disabled={busy}>Lưu sinh viên</button></div></form></AcademicDialog>}
-    {dialog === "homeClass" && <AcademicDialog title={`Thêm cả lớp sinh hoạt · ${offering?.code}`} onClose={busy ? () => {} : () => setDialog(null)}><form className="admin-form" onSubmit={enrollClass}><ErrorMessage value={error} />
-      <label>Lớp sinh hoạt<select required value={homeClass} disabled={busy} onChange={e => setHomeClass(e.target.value)}><option value="">Chọn lớp</option>{homeClasses.map(h => <option key={h.id} value={h.id}>{h.code} · {h.name} ({h.studentCount} SV)</option>)}</select></label>
-      <p>Chỉ thêm sinh viên đang học; sinh viên đã có trong lớp học phần hoặc đang học học phần này ở nhóm khác sẽ được bỏ qua.</p><div className="dialog__actions"><button className="button button--primary" disabled={busy || !homeClass}>Thêm sinh viên</button></div></form></AcademicDialog>}
     {dialog === "reopen" && <AcademicDialog title="Trả lại sổ điểm để sửa" onClose={busy ? () => {} : () => setDialog(null)}><form className="admin-form" onSubmit={e => { e.preventDefault(); void run(async () => { await academicApi.gradeStatus(versionId, offeringId, "reopen", reason); return "Đã trả lại sổ điểm; kết quả công bố trước đó bị thu hồi khỏi bảng điểm cho tới khi công bố lại."; }); }}><ErrorMessage value={error} />
       <label>Lý do<textarea required minLength={5} maxLength={500} rows={3} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} /></label>
       <div className="dialog__actions"><button className="button button--primary" disabled={busy || reason.trim().length < 5}>Trả lại</button></div></form></AcademicDialog>}
@@ -268,7 +261,7 @@ export function StudentGradesPage({ isAdmin }: { isAdmin: boolean }) {
       {book && <Link className="button button--secondary" to={studentsLink}>Danh sách sinh viên</Link>}</CourseHeading>
     <ErrorMessage value={error} /><Notice value={notice} />
     {book && <>
-      <SummaryCard label="Sinh viên" items={[["Sinh viên", <strong key="n">{book.enrollment.studentCode} · {book.enrollment.fullName}</strong>], ["Lớp sinh hoạt", book.enrollment.homeClassCode],
+      <SummaryCard label="Sinh viên" items={[["Sinh viên", <strong key="n">{book.enrollment.studentCode} · {book.enrollment.fullName}</strong>],
         ["Lớp học phần", `${offering?.code ?? ""} · ${offering?.groupName ?? ""} · ${book.enrollment.academicPeriod}`], ["Lần học", <AttemptChip key="a" kind={book.enrollment.attemptKind} />],
         ["Sổ điểm", gradeStatusLabels[status]]]} />
         {status === "published" && <p className="academic-notice">Điểm đã công bố được khóa. Giảng viên gửi điểm đề nghị và lý do; admin trường phê duyệt hoặc từ chối tại <Link to="/grade-correction-requests">Yêu cầu sửa điểm</Link>.</p>}

@@ -1,4 +1,5 @@
-"""SYNTHETIC academic data for the CS programme of TRUONG-01: cohorts K67–K71, 3–4 home classes each, 40–50 students a class.
+"""SYNTHETIC academic data for the CS programme of TRUONG-01: cohorts K67–K71, 3–4 study groups each, 40–50 students a group.
+Groups only schedule the simulation; the system has no home classes (students self-register for course offerings).
 
 Nothing here is a real student, grade or class. Student codes start with "DEMO" and class names say "(dữ liệu giả lập)".
 The result is deterministic (fixed seed) and obeys the same rules as the application: weights sum to 100 %, every
@@ -322,35 +323,26 @@ def load(conn, args):
     now = datetime.now(timezone.utc)
     rng = random.Random(SEED)
     ctx = Context(conn)
-    codes = [f"KHMT{n:02d}-K{c}" for c, (_, classes) in COHORTS.items() for n in range(1, classes + 1)]
-    clash = conn.execute('SELECT count(*) FROM curriculum.home_classes WHERE "ProgramVersionId" = %s AND "Code" = ANY(%s)', (ctx.version, codes)).fetchone()[0]
-    clash += conn.execute("""SELECT count(*) FROM curriculum.academic_students WHERE "UniversityId" = %s AND "StudentCode" ~ '^DEMO(67|68|69|70|71)[0-9]{3}$'""",
+    clash = conn.execute("""SELECT count(*) FROM curriculum.academic_students WHERE "UniversityId" = %s AND "StudentCode" ~ '^DEMO(67|68|69|70|71)[0-9]{3}$'""",
                           (ctx.university,)).fetchone()[0]
     if clash:
-        sys.exit("Dữ liệu K67–K71 (hoặc lớp trùng mã) đã có. Không nạp lần hai; dùng lệnh remove trước nếu muốn sinh lại.")
+        sys.exit("Dữ liệu K67–K71 đã có. Không nạp lần hai; dùng lệnh remove trước nếu muốn sinh lại.")
     manifest = {"note": NOTE, "seed": SEED, "generatedAt": now.isoformat(), "university": ctx.university, "version": ctx.version}
     load_schemes(ctx, manifest)
     students = build_people(ctx, rng, now)
     offerings, enrolments = simulate(ctx, rng, students, now)
 
-    classes = {}
-    for cohort, (intake, count) in COHORTS.items():
-        for n in range(1, count + 1):
-            code = f"KHMT{n:02d}-K{cohort}"
-            classes[code] = conn.execute(
-                """INSERT INTO curriculum.home_classes ("ProgramVersionId", "CohortCode", "Code", "Name", "CreatedAt", school_id)
-                   VALUES (%s, %s, %s, %s, %s, %s) RETURNING "Id" """,
-                (ctx.version, f"K{cohort}", code, f"Khoa học máy tính {n:02d} – K{cohort} (dữ liệu giả lập)", datetime(intake, 8, 25, tzinfo=timezone.utc), ctx.university)).fetchone()[0]
-    copy(conn, "academic_students", ["UniversityId", "StudentCode", "FullName", "CreatedAt", "HomeClassId", "ProgramVersionId", "CohortCode", "Status", "school_id"],
-         ((ctx.university, s["code"], s["name"], datetime(COHORTS[s["cohort"]][0], 8, 25, tzinfo=timezone.utc), classes[s["klass"]], ctx.version, f"K{s['cohort']}", s["status"],
+    copy(conn, "academic_students", ["UniversityId", "StudentCode", "FullName", "CreatedAt", "ProgramVersionId", "CohortCode", "Status", "school_id"],
+         ((ctx.university, s["code"], s["name"], datetime(COHORTS[s["cohort"]][0], 8, 25, tzinfo=timezone.utc), ctx.version, f"K{s['cohort']}", s["status"],
            ctx.university) for s in students))
-    student_ids = dict(conn.execute('SELECT "StudentCode", "Id" FROM curriculum.academic_students WHERE "HomeClassId" = ANY(%s)', (list(classes.values()),)).fetchall())
+    student_ids = dict(conn.execute('SELECT "StudentCode", "Id" FROM curriculum.academic_students WHERE "UniversityId" = %s AND "StudentCode" = ANY(%s)',
+                                    (ctx.university, [s["code"] for s in students])).fetchall())
 
     def offering_row(o):
         opened, published = calendar(o["period"])
-        return (ctx.version, o["course"], o["period"], opened, classes.get(o["target"]), o["group"], 60, "published" if o["published"] else "draft",
+        return (ctx.version, o["course"], o["period"], opened, o["group"], 60, "published" if o["published"] else "draft",
                 published if o["published"] else None, published if o["published"] else None, ctx.university)
-    copy(conn, "course_offerings", ["ProgramVersionId", "ProgramCourseId", "AcademicPeriod", "CreatedAt", "TargetHomeClassId", "GroupName", "Capacity", "GradeStatus",
+    copy(conn, "course_offerings", ["ProgramVersionId", "ProgramCourseId", "AcademicPeriod", "CreatedAt", "GroupName", "Capacity", "GradeStatus",
                                     "SubmittedAt", "PublishedAt", "school_id"], (offering_row(o) for o in offerings.values()))
     groups = sorted({k[2] for k in offerings})
     offering_ids = {(c, p, g): i for i, c, p, g in conn.execute(
@@ -374,11 +366,11 @@ def load(conn, args):
     copy(conn, "student_grades", ["EnrollmentId", "ComponentId", "Score", "UpdatedAt", "UpdatedBy", "school_id"], ((e, c, s, t, 0, ctx.university) for e, c, s, t in grades()))
     copy(conn, "grade_changes", ["EnrollmentId", "ComponentId", "NewScore", "ActorId", "ChangedAt", "Source", "Reason", "school_id"],
          ((e, c, s, 0, t, "import", NOTE, ctx.university) for e, c, s, t in grades()))
-    manifest.update(classes=sorted(classes.values()), students=sorted(student_ids.values()), offerings=sorted(offering_ids.values()))
+    manifest.update(students=sorted(student_ids.values()), offerings=sorted(offering_ids.values()))
     os.makedirs(os.path.dirname(os.path.abspath(args.manifest)), exist_ok=True)
     with open(args.manifest, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False)
-    print(f"{len(classes)} lớp, {len(students)} sinh viên, {len(offerings)} lớp học phần, {len(enrolments)} lượt học, "
+    print(f"{len(students)} sinh viên, {len(offerings)} lớp học phần, {len(enrolments)} lượt học, "
           f"{sum(len(e['scores']) for e in enrolments)} điểm thành phần; {len(manifest['components'])} đầu điểm mới, {len(manifest['cloWeights'])} tỷ trọng CLO được chỉnh về 100%.")
 
 
@@ -414,17 +406,17 @@ def check(conn, args):
                               (m["students"],)).fetchone()[0]
     if duplicates:
         problems.append(f"{duplicates} sinh viên học trùng học phần trong một kỳ")
-    for table in ("home_classes", "academic_students", "course_offerings", "course_enrollments", "student_grades", "grade_changes", "assessment_components", "assessment_component_clos"):
+    for table in ("academic_students", "course_offerings", "course_enrollments", "student_grades", "grade_changes", "assessment_components", "assessment_component_clos"):
         n = conn.execute(f"SELECT count(*) FROM curriculum.{table} WHERE school_id IS DISTINCT FROM %s", (ctx.university,)).fetchone()[0]
         if n:
             problems.append(f"{table}: {n} dòng sai trường")
     print(f"{len(rows)} lượt học được tính lại; " + ("không có lỗi." if not problems else f"{len(problems)} lỗi:"))
     for p in problems[:20]:
         print(" -", p)
-    sizes = conn.execute('SELECT "CohortCode", count(DISTINCT "HomeClassId"), count(*) FROM curriculum.academic_students WHERE "Id" = ANY(%s) GROUP BY 1 ORDER BY 1', (m["students"],)).fetchall()
+    sizes = conn.execute('SELECT "CohortCode", count(*) FROM curriculum.academic_students WHERE "Id" = ANY(%s) GROUP BY 1 ORDER BY 1', (m["students"],)).fetchall()
     status = conn.execute('SELECT "CohortCode", "Status", count(*) FROM curriculum.academic_students WHERE "Id" = ANY(%s) GROUP BY 1, 2 ORDER BY 1, 2', (m["students"],)).fetchall()
-    for cohort, classes, n in sizes:
-        print(f"  {cohort}: {classes} lớp, {n} sinh viên; " + ", ".join(f"{s} {k}" for c, s, k in status if c == cohort))
+    for cohort, n in sizes:
+        print(f"  {cohort}: {n} sinh viên; " + ", ".join(f"{s} {k}" for c, s, k in status if c == cohort))
     letters = Counter(dict(conn.execute('SELECT coalesce("LetterGrade", \'(chưa công bố)\'), count(*) FROM curriculum.course_enrollments WHERE "OfferingId" = ANY(%s) GROUP BY 1', (m["offerings"],)).fetchall()))
     graded = sum(v for k, v in letters.items() if k in "ABCDF")
     print("  Phân bố điểm chữ: " + ", ".join(f"{k} {letters[k]} ({letters[k] * 100 / graded:.1f}%)" for k in "ABCDF") + f"; miễn học {letters['R']}; chưa công bố {letters['(chưa công bố)']}")
@@ -442,7 +434,6 @@ def remove(conn, args):
             ('DELETE FROM curriculum.offering_lecturers WHERE "OfferingId" = ANY(%s)', m["offerings"]),
             ('DELETE FROM curriculum.course_offerings WHERE "Id" = ANY(%s)', m["offerings"]),
             ('DELETE FROM curriculum.academic_students WHERE "Id" = ANY(%s)', m["students"]),
-            ('DELETE FROM curriculum.home_classes WHERE "Id" = ANY(%s)', m["classes"]),
             ('DELETE FROM curriculum.assessment_component_clos WHERE "ComponentId" = ANY(%s)', m["components"]),
             ('DELETE FROM curriculum.assessment_components WHERE "Id" = ANY(%s)', m["components"])):
         print(f"  {conn.execute(sql, (ids,)).rowcount:>6} dòng: {sql.split('curriculum.')[1].split(' ')[0]}")
@@ -478,20 +469,17 @@ def export(conn, args):
                  "Mã sinh viên bắt đầu bằng DEMO. Sinh bởi tools/demo-data/cs_academics.py, seed " + str(m["seed"]), "Không dùng làm minh chứng trong hồ sơ kiểm định nộp thật."):
         first.append([line])
     first.column_dimensions["A"].width = 110
-    sheet("Lớp", ["Mã lớp", "Tên lớp", "Khóa", "Sĩ số"], conn.execute(
-        'SELECT h."Code", h."Name", h."CohortCode", (SELECT count(*) FROM curriculum.academic_students s WHERE s."HomeClassId" = h."Id") FROM curriculum.home_classes h WHERE h."Id" = ANY(%s) ORDER BY 3, 1',
-        (m["classes"],)).fetchall(), [16, 52, 8, 8])
     attempts = defaultdict(lambda: defaultdict(list))
     for s, course, point, passed in conn.execute('SELECT "StudentId", "ProgramCourseId", "GradePoint", "Passed" FROM curriculum.course_enrollments WHERE "OfferingId" = ANY(%s) AND "PublishedAt" IS NOT NULL',
                                                  (m["offerings"],)).fetchall():
         attempts[s][course].append(dict(point=point, passed=passed))
     people = []
-    for i, code, name, klass, cohort, status in conn.execute(
-            'SELECT s."Id", s."StudentCode", s."FullName", h."Code", s."CohortCode", s."Status" FROM curriculum.academic_students s JOIN curriculum.home_classes h ON h."Id" = s."HomeClassId" WHERE s."Id" = ANY(%s) ORDER BY 2',
+    for i, code, name, cohort, status in conn.execute(
+            'SELECT s."Id", s."StudentCode", s."FullName", s."CohortCode", s."Status" FROM curriculum.academic_students s WHERE s."Id" = ANY(%s) ORDER BY 2',
             (m["students"],)).fetchall():
         gpa, _, earned = transcript(ctx, {"attempts": attempts[i]})
-        people.append((code, name, klass, cohort, {"studying": "Đang học", "graduated": "Tốt nghiệp", "dropped": "Thôi học", "suspended": "Bảo lưu"}[status], earned, gpa))
-    sheet("Sinh viên", ["Mã SV", "Họ tên", "Lớp", "Khóa", "Trạng thái", "Tín chỉ tích lũy", "GPA tích lũy"], people, [13, 26, 14, 8, 12, 16, 13])
+        people.append((code, name, cohort, {"studying": "Đang học", "graduated": "Tốt nghiệp", "dropped": "Thôi học", "suspended": "Bảo lưu"}[status], earned, gpa))
+    sheet("Sinh viên", ["Mã SV", "Họ tên", "Khóa", "Trạng thái", "Tín chỉ tích lũy", "GPA tích lũy"], people, [13, 26, 8, 12, 16, 13])
     clo_codes = {clo: code for c in ctx.courses.values() for clo, code in c["clos"]}
     links = defaultdict(list)
     for component, clo, weight in conn.execute('SELECT "ComponentId", "CloId", "Weight" FROM curriculum.assessment_component_clos ORDER BY 1, 2').fetchall():
@@ -499,11 +487,11 @@ def export(conn, args):
     sheet("Cơ cấu điểm", ["Học kỳ", "Mã HP", "Học phần", "Tín chỉ", "Đầu điểm", "Tên đầu điểm", "Loại", "Trọng số %", "Đánh giá CLO"],
           [(c["semester"], c["code"], c["name"], c["credits"], k["code"], k["name"], k["kind"], k["weight"], ", ".join(links[k["id"]])) for c in ctx.courses.values() for k in c["components"]],
           [8, 10, 44, 8, 10, 34, 12, 11, 50])
-    sheet("Lớp học phần", ["Học kỳ", "Mã LHP", "Nhóm", "Học phần", "Lớp", "Sĩ số", "Trạng thái điểm"], conn.execute(
-        """SELECT o."AcademicPeriod", o."Code", o."GroupName", c.course_name_snapshot, h."Code", (SELECT count(*) FROM curriculum.course_enrollments e WHERE e."OfferingId" = o."Id"),
+    sheet("Lớp học phần", ["Học kỳ", "Mã LHP", "Nhóm", "Học phần", "Sĩ số", "Trạng thái điểm"], conn.execute(
+        """SELECT o."AcademicPeriod", o."Code", o."GroupName", c.course_name_snapshot, (SELECT count(*) FROM curriculum.course_enrollments e WHERE e."OfferingId" = o."Id"),
                   CASE o."GradeStatus" WHEN 'published' THEN 'Đã công bố' ELSE 'Đang học' END
-           FROM curriculum.course_offerings o JOIN curriculum.program_courses c ON c.id = o."ProgramCourseId" LEFT JOIN curriculum.home_classes h ON h."Id" = o."TargetHomeClassId"
-           WHERE o."Id" = ANY(%s) ORDER BY 1, 4, 3""", (m["offerings"],)).fetchall(), [16, 9, 9, 44, 14, 8, 15])
+           FROM curriculum.course_offerings o JOIN curriculum.program_courses c ON c.id = o."ProgramCourseId"
+           WHERE o."Id" = ANY(%s) ORDER BY 1, 4, 3""", (m["offerings"],)).fetchall(), [16, 9, 9, 44, 8, 15])
     sheet("Bảng điểm", ["Mã SV", "Họ tên", "Khóa", "Học kỳ", "Học phần", "Lần học", "Điểm tổng kết", "Điểm chữ", "Điểm hệ 4", "Kết quả"], conn.execute(
         """SELECT s."StudentCode", s."FullName", s."CohortCode", e."AcademicPeriod", c.course_name_snapshot, CASE e."AttemptKind" WHEN 'first' THEN 'Lần đầu' WHEN 'retake' THEN 'Học lại' ELSE 'Cải thiện' END,
                   e."FinalScore", e."LetterGrade", e."GradePoint", CASE WHEN e."Passed" THEN 'Đạt' WHEN e."Passed" = false THEN 'Không đạt' ELSE 'Đang học' END

@@ -3,7 +3,9 @@ import { curriculumApi } from "../../../../modules/common/curriculum/frontend/ap
 import { apiJson, getCurrentUser, getSelectedSchool, type AuthUser, type UserRole } from "../../../../shared/frontend/auth-client";
 import { DialogFrame, useConfirmDialog, useInputDialog } from "../components/Dialogs";
 
-type UserPage = { items: AuthUser[]; page: number; pageSize: number; totalItems: number; totalPages: number };
+// code: lecturer/student code generated when the account is created.
+type Account = AuthUser & { code?: string | null };
+type UserPage = { items: Account[]; page: number; pageSize: number; totalItems: number; totalPages: number };
 type AssignmentOption = { id: number; label: string; meta: string };
 type AssignmentState = {
   user: AuthUser;
@@ -70,15 +72,15 @@ export function AdminUsersPage() {
 
   const users = useMemo(() => {
     const value = search.trim().toLocaleLowerCase("vi");
-    return value ? (data?.items ?? []).filter((user) => `${user.fullName} ${user.email} ${roleLabels[user.role]}`.toLocaleLowerCase("vi").includes(value)) : data?.items ?? [];
+    return value ? (data?.items ?? []).filter((user) => `${user.fullName} ${user.email} ${user.code ?? ""} ${roleLabels[user.role]}`.toLocaleLowerCase("vi").includes(value)) : data?.items ?? [];
   }, [data, search]);
 
   async function create(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setSuccess("");
     try {
-      await apiJson("/api/admin/users", { method: "POST", body: JSON.stringify({ email, fullName, role, temporaryPassword: password, universityId: getSelectedSchool() }) });
+      const created = await apiJson<Account>("/api/admin/users", { method: "POST", body: JSON.stringify({ email, fullName, role, temporaryPassword: password, universityId: getSelectedSchool() }) });
       setEmail(""); setFullName(""); setPassword(""); setShowCreate(false);
-      setSuccess(`Đã tạo tài khoản cho ${fullName}.`); await load();
+      setSuccess(created.code ? `Đã tạo tài khoản cho ${fullName} với mã ${role === "student" ? "sinh viên" : "giảng viên"} ${created.code}.` : `Đã tạo tài khoản cho ${fullName}.`); await load();
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Không thể tạo tài khoản."); }
     finally { setBusy(false); }
   }
@@ -153,7 +155,7 @@ export function AdminUsersPage() {
     {error && <div className="alert alert--error" role="alert">{error}</div>}
     {success && <div className="alert alert--success" role="status">{success}</div>}
 
-    {showCreate && <section className="form-panel"><div className="form-panel__heading"><h2>Tài khoản mới</h2><p>Người dùng phải đổi mật khẩu tạm ở lần đăng nhập đầu tiên.</p></div>
+    {showCreate && <section className="form-panel"><div className="form-panel__heading"><h2>Tài khoản mới</h2><p>Người dùng phải đổi mật khẩu tạm ở lần đăng nhập đầu tiên. Mã giảng viên hoặc mã sinh viên được hệ thống tự cấp và hiện ở cột Mã.</p></div>
       <form className="admin-form admin-form--grid" onSubmit={create}>
         <label><span>Họ và tên</span><input required value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
         <label><span>Email</span><input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
@@ -163,9 +165,9 @@ export function AdminUsersPage() {
       </form>
     </section>}
 
-    <div className="list-toolbar"><div><strong>Danh sách người dùng</strong><span>{data?.totalItems ?? 0} tài khoản</span></div><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm họ tên, email hoặc vai trò" aria-label="Tìm người dùng" /></div>
-    <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Người dùng</th><th>Vai trò</th><th>Trạng thái</th><th>Mật khẩu</th><th className="align-right">Thao tác</th></tr></thead><tbody>
-      {users.map((user) => <tr key={user.id}><td><strong>{user.fullName}</strong><div className="muted-text">{user.email}</div></td><td><select aria-label={`Vai trò của ${user.fullName}`} disabled={!globalAdmin && user.role === "school_admin"} value={user.role} onChange={(event) => void update(user, { role: event.target.value as UserRole })}>{!globalAdmin && user.role === "school_admin" && <option value="school_admin">Admin trường</option>}{globalAdmin && <><option value="school_admin">Admin trường</option><option value="admin">Admin tổng</option></>}<option value="lecturer">Giảng viên</option><option value="student">Sinh viên</option></select></td><td><span className={`status status--${user.status}`}>{user.status === "active" ? "Hoạt động" : "Đã khóa"}</span></td><td>{user.mustChangePassword ? <span className="status status--draft">Chờ đổi mật khẩu</span> : <span className="muted-text">Đã thiết lập</span>}</td><td><div className="table-actions">{(user.role === "lecturer" || user.role === "student") && <button className="button button--small button--ghost" type="button" onClick={() => void openAssignments(user)}>Phân công</button>}{(globalAdmin || user.role === "lecturer" || user.role === "student") && <><button className="button button--small button--ghost" type="button" onClick={() => void reset(user)}>Đặt lại mật khẩu</button><button className={`button button--small ${user.status === "active" ? "button--danger" : "button--secondary"}`} type="button" onClick={() => void changeStatus(user)}>{user.status === "active" ? "Khóa" : "Mở khóa"}</button></>}</div></td></tr>)}
+    <div className="list-toolbar"><div><strong>Danh sách người dùng</strong><span>{data?.totalItems ?? 0} tài khoản</span></div><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm họ tên, email, mã hoặc vai trò" aria-label="Tìm người dùng" /></div>
+    <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Người dùng</th><th>Mã</th><th>Vai trò</th><th>Trạng thái</th><th>Mật khẩu</th><th className="align-right">Thao tác</th></tr></thead><tbody>
+      {users.map((user) => <tr key={user.id}><td><strong>{user.fullName}</strong><div className="muted-text">{user.email}</div></td><td>{user.code ? <strong className="account-code">{user.code}</strong> : <span className="muted-text">{user.role === "student" ? "Chưa liên kết" : "—"}</span>}</td><td><select aria-label={`Vai trò của ${user.fullName}`} disabled={!globalAdmin && user.role === "school_admin"} value={user.role} onChange={(event) => void update(user, { role: event.target.value as UserRole })}>{!globalAdmin && user.role === "school_admin" && <option value="school_admin">Admin trường</option>}{globalAdmin && <><option value="school_admin">Admin trường</option><option value="admin">Admin tổng</option></>}<option value="lecturer">Giảng viên</option><option value="student">Sinh viên</option></select></td><td><span className={`status status--${user.status}`}>{user.status === "active" ? "Hoạt động" : "Đã khóa"}</span></td><td>{user.mustChangePassword ? <span className="status status--draft">Chờ đổi mật khẩu</span> : <span className="muted-text">Đã thiết lập</span>}</td><td><div className="table-actions">{(user.role === "lecturer" || user.role === "student") && <button className="button button--small button--ghost" type="button" onClick={() => void openAssignments(user)}>Phân công</button>}{(globalAdmin || user.role === "lecturer" || user.role === "student") && <><button className="button button--small button--ghost" type="button" onClick={() => void reset(user)}>Đặt lại mật khẩu</button><button className={`button button--small ${user.status === "active" ? "button--danger" : "button--secondary"}`} type="button" onClick={() => void changeStatus(user)}>{user.status === "active" ? "Khóa" : "Mở khóa"}</button></>}</div></td></tr>)}
     </tbody></table>{!users.length && <div className="table-empty">{search ? "Không tìm thấy tài khoản phù hợp." : "Chưa có tài khoản."}</div>}</div>
 
     {assignment && <DialogFrame title={assignment.user.role === "lecturer" ? "Phân công học phần" : "Gán chương trình đào tạo"} description={`${assignment.user.fullName} · ${assignment.user.email}`} onClose={() => setAssignment(null)}>

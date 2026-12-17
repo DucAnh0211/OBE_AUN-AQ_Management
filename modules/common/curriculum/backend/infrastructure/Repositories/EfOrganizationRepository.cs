@@ -47,9 +47,9 @@ internal sealed class EfOrganizationRepository(CurriculumDbContext db, Curriculu
     public Task SaveProfileAsync(long userId, SaveLecturerProfile request, CancellationToken ct) => writes.RunAsync(async () => {
         if (request.DepartmentId is long d && !await db.Set<OrgUnit>().AnyAsync(u => u.Id == d && u.Kind == AcademicCodes.Department && u.ArchivedAt == null, ct))
             throw new CurriculumNotFoundException("bộ môn đang hoạt động", d);
-        var row = await db.Set<LecturerProfile>().SingleOrDefaultAsync(p => p.UserId == userId, ct);
-        if (row is null) { row = new LecturerProfile { UserId = userId }; db.Add(row); }
-        row.LecturerCode = request.LecturerCode; row.DepartmentId = request.DepartmentId; row.AcademicTitle = request.AcademicTitle; row.Degree = request.Degree;
+        var row = await db.Set<LecturerProfile>().SingleOrDefaultAsync(p => p.UserId == userId, ct)
+            ?? throw new CurriculumNotFoundException("hồ sơ giảng viên", userId);
+        row.DepartmentId = request.DepartmentId; row.AcademicTitle = request.AcademicTitle; row.Degree = request.Degree;
         row.UpdatedAt = DateTime.UtcNow; return true;
     }, ct);
     public async Task<GradingPolicyInfo> PolicyAsync(long universityId, CancellationToken ct)

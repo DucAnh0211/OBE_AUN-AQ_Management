@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright,expect
 
 subject={'id':1,'programVersionId':1,'institutionalCode':'000001','name':'Đại số tuyến tính kỹ thuật','credits':3,'semester':'Kỳ 1','displayOrder':1,'status':'finalized','archivedAt':None}
 def offering(id,code,group,home): return {'id':id,'versionId':1,'programCourseId':1,'academicPeriod':'2026-2027-HK1','code':code,'groupName':group,'subjectCode':'000001','subjectName':subject['name'],
-  'credits':3,'lecturers':[],'readOnly':False,'studentCount':0,'capacity':None,'targetHomeClassId':None,'targetHomeClassCode':home,'gradeStatus':'draft','statusNote':None,'publishedAt':None}
+  'credits':3,'lecturers':[],'readOnly':False,'studentCount':0,'capacity':None,'gradeStatus':'draft','statusNote':None,'publishedAt':None}
 offerings=[offering(11,'100001','N01','CNTT01-K66'),offering(12,'100002','N02',None)]
 def paged(rows): return {'items':rows,'page':1,'pageSize':50,'totalItems':len(rows),'totalPages':1 if rows else 0}
 requests=[]
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     page.goto('http://localhost:5173/curriculum/versions/1')
     expect(page.get_by_role('heading',name='Danh sách học phần',exact=True)).to_be_visible()
     expect(page.get_by_role('link',name='Lớp học phần',exact=True)).to_have_count(1)
-    expect(page.get_by_role('link',name='Lớp sinh hoạt',exact=True)).to_have_count(1)
+    expect(page.get_by_role('link',name='Lớp sinh hoạt',exact=True)).to_have_count(0)   # lớp sinh hoạt đã bỏ
     expect(page.get_by_role('link',name='Lớp theo học kỳ',exact=True)).to_have_count(0)
     row=page.locator('tbody tr').first
     assert row.locator('.table-actions a').all_text_contents()==['Danh sách lớp học phần','CLO/PLO']
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     row.get_by_role('link',name=subject['name']).click()
     expect(page.get_by_role('heading',name='Danh sách lớp học phần',exact=True)).to_be_visible()
     expect(page.locator('tbody tr')).to_have_count(2)
-    expect(page.locator('tbody tr').first).to_contain_text('CNTT01-K66'); expect(page.locator('tbody tr').first).to_contain_text('Chưa phân công')
+    expect(page.locator('tbody tr').first).to_contain_text('Chưa phân công')
     assert page.locator('a[href*="/classes"]').count()==0
     assert not any('/classes' in path for path in requests)
     page.get_by_role('searchbox',name='Tìm lớp học phần của học phần').fill('100002')
@@ -58,4 +58,4 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading',name='Lớp học phần theo học kỳ',exact=True)).to_be_visible()
     assert not errors,errors
     browser.close()
-print('PASS subject navigation: catalog labels, exactly two row actions, subject click lists only its offerings with group/home class, search, no legacy class navigation, header entries for offerings and home classes, responsive and no JS errors')
+print('PASS subject navigation: catalog labels, exactly two row actions, subject click lists only its offerings with group, search, no legacy class navigation, header entry for offerings (no home classes), responsive and no JS errors')

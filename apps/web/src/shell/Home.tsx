@@ -132,11 +132,12 @@ export function Home({ canAccredit, canChat, isAdmin, roleDescription }: { canAc
   type Tool = { to: string; title: string; description: string; icon: Icon };
   const groups: { domain: DomainKey; title: string; tools: Tool[] }[] = [
     { domain: "teaching" as const, title: "Tổ chức đào tạo", tools: [
-      ...(currentVersion ? [{ to: `/curriculum/versions/${currentVersion.id}/offerings`, title: isAdmin ? "Lớp học phần" : "Lớp học phần của tôi", description: `Sổ điểm theo học kỳ · ${currentVersion.label}`, icon: UsersThree }] : []),
-      ...(isAdmin ? [{ to: "/admin/lecturers", title: "Hồ sơ giảng viên", description: "Mã giảng viên, bộ môn, học hàm, học vị.", icon: ChalkboardTeacher }] : []),
+      ...(canAccredit && currentVersion ? [{ to: `/curriculum/versions/${currentVersion.id}/offerings`, title: isAdmin ? "Lớp học phần" : "Lớp học phần của tôi", description: `Sổ điểm theo học kỳ · ${currentVersion.label}`, icon: UsersThree }] : []),
+      ...(!canAccredit ? [{ to: "/me/offerings", title: "Đăng ký học phần", description: "Tự đăng ký lớp học phần đang mở và theo dõi điểm, CLO/PLO.", icon: UsersThree }] : []),
+      ...(isAdmin ? [{ to: "/admin/lecturers", title: "Hồ sơ giảng viên", description: "Mã giảng viên tự cấp, học hàm, học vị.", icon: ChalkboardTeacher }] : []),
     ] },
     { domain: "assessment" as const, title: "Đánh giá & điểm", tools: [
-      ...(currentVersion ? [{ to: `/curriculum/versions/${currentVersion.id}/assessment-scheme`, title: "Cơ cấu điểm theo đề cương", description: "Đầu điểm, trọng số và liên kết CLO của từng học phần.", icon: Exam }] : []),
+      ...(canAccredit && currentVersion ? [{ to: `/curriculum/versions/${currentVersion.id}/assessment-scheme`, title: "Cơ cấu điểm theo đề cương", description: "Đầu điểm, trọng số và liên kết CLO của từng học phần.", icon: Exam }] : []),
       ...(!canAccredit ? [{ to: "/me/transcript", title: "Bảng điểm của tôi", description: "Điểm học phần đã công bố, GPA và tín chỉ tích lũy.", icon: Exam }] : []),
     ] },
     { domain: "accreditation" as const, title: "Báo cáo & hệ thống", tools: [

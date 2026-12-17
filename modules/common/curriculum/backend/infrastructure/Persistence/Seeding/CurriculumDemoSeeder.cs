@@ -125,7 +125,7 @@ public sealed class CurriculumDemoSeeder(CurriculumDbContext db)
     }
 
     /// <summary>
-    /// Dữ liệu học vụ mẫu (giả lập, không phải dữ liệu thật): khoa/bộ môn, quy chế TT08, một lớp sinh hoạt,
+    /// Dữ liệu học vụ mẫu (giả lập, không phải dữ liệu thật): khoa/bộ môn, quy chế TT08, bốn sinh viên mẫu,
     /// cơ cấu điểm có liên kết CLO cho 3 học phần, lớp học phần đã công bố/đang nhập và một ca học lại.
     /// </summary>
     private async Task SeedAcademicsAsync(University university, CurriculumProgram program, ProgramVersion version, CancellationToken ct)
@@ -142,10 +142,8 @@ public sealed class CurriculumDemoSeeder(CurriculumDbContext db)
         program.FacultyId = faculty.Id;
         await db.Courses.Where(c => c.UniversityId == university.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.DepartmentId, department.Id), ct);
 
-        var homeClass = new HomeClass { ProgramVersionId = version.Id, CohortCode = "K66", Code = "KHMT01-K66", Name = "Khoa học máy tính 01 – K66", CreatedAt = now };
-        db.Add(homeClass); await db.SaveChangesAsync(ct);
         var students = new[] { "Nguyễn Văn An", "Trần Thị Bình", "Lê Minh Châu", "Phạm Quốc Dũng" }.Select((name, i) => new AcademicStudent { UniversityId = university.Id,
-            StudentCode = $"DEMO{i + 1:000}", FullName = name, HomeClassId = homeClass.Id, ProgramVersionId = version.Id, CohortCode = "K66", CreatedAt = now }).ToArray();
+            StudentCode = $"DEMO{i + 1:000}", FullName = name, ProgramVersionId = version.Id, CohortCode = "K66", CreatedAt = now }).ToArray();
         db.AddRange(students); await db.SaveChangesAsync(ct);
 
         var courses = await db.ProgramCourses.Where(c => c.ProgramVersionId == version.Id && c.Credits >= 2).OrderBy(c => c.DisplayOrder).Take(3).ToListAsync(ct);
@@ -165,7 +163,7 @@ public sealed class CurriculumDemoSeeder(CurriculumDbContext db)
         var bands = Domain.GradeRules.DefaultBands;
         async Task Offering(ProgramCourse course, string period, bool publish, (AcademicStudent Student, decimal Qt, decimal Thi, string Attempt)[] rows)
         {
-            var offering = new CourseOffering { ProgramVersionId = version.Id, ProgramCourseId = course.Id, AcademicPeriod = period, GroupName = "N01", TargetHomeClassId = homeClass.Id,
+            var offering = new CourseOffering { ProgramVersionId = version.Id, ProgramCourseId = course.Id, AcademicPeriod = period, GroupName = "N01",
                 Capacity = 60, GradeStatus = publish ? Domain.AcademicCodes.Published : Domain.AcademicCodes.Draft, PublishedAt = publish ? now : null, CreatedAt = now };
             db.Add(offering); await db.SaveChangesAsync(ct);
             foreach (var (student, qt, thi, attempt) in rows)
