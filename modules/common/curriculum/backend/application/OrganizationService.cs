@@ -2,7 +2,7 @@ using ObeAunQa.SharedKernel;
 namespace ObeAunQa.Modules.Curriculum.Application;
 
 /// <summary>Khoa/bộ môn, hồ sơ giảng viên và quy chế đánh giá của trường.</summary>
-public sealed class OrganizationService(IOrganizationRepository repository, ICurrentUser user, IAcademicStaffDirectory staff, UniversityService universities)
+public sealed class OrganizationService(IOrganizationRepository repository, ICurrentUser user, IAcademicStaffDirectory staff, UniversityService universities, IAcademicAccountProvisioner accounts)
 {
     private void Admin() { if (!SystemRoles.IsAdmin(user.Role)) throw new AcademicAccessException(); }
     private void Staff() { if (user.Role is not (SystemRoles.Admin or SystemRoles.SchoolAdmin or SystemRoles.Lecturer)) throw new AcademicAccessException(); }
@@ -29,7 +29,12 @@ public sealed class OrganizationService(IOrganizationRepository repository, ICur
     {
         Admin();
         var account = await staff.FindAsync(userId, ct) ?? throw new CurriculumNotFoundException("tài khoản giảng viên đang hoạt động", userId);
-        await repository.SaveProfileAsync(userId, AcademicValidator.Lecturer(request), ct);
+        var input = AcademicValidator.Lecturer(request);
+        // Accounts made before codes were generated get theirs on first save.
+        if ((await repository.ProfilesAsync([userId], ct)).Count == 0)
+            await accounts.ProvisionAsync(new(userId, user.UniversityId ?? throw new CurriculumConflictException("school_required", "Hãy chọn trường trước khi cập nhật hồ sơ giảng viên."),
+                SystemRoles.Lecturer, account.FullName), ct);
+        await repository.SaveProfileAsync(userId, input, ct);
         var saved = (await repository.ProfilesAsync([userId], ct)).Single();
         return saved with { FullName = account.FullName, Email = account.Email };
     }

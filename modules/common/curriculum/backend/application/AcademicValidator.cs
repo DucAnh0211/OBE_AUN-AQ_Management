@@ -5,11 +5,6 @@ namespace ObeAunQa.Modules.Curriculum.Application;
 public static partial class AcademicValidator
 {
     public static string Period(string? value) => Text(value, "academicPeriod", 1, 50);
-    public static EnrollStudent Student(EnrollStudent request)
-    {
-        var code = StudentCode(request.StudentCode);
-        return new(code, Text(request.FullName, "fullName", 2, 200), Period(request.AcademicPeriod));
-    }
     public static string StudentCode(string? value)
     {
         var code = Text(value, "studentCode", 1, 30).ToUpperInvariant();
@@ -19,7 +14,10 @@ public static partial class AcademicValidator
     public static string FullName(string? value) => Text(value, "fullName", 2, 200);
 
     /// <summary>Cơ cấu điểm của đề cương học phần. minComponents/minFinalWeight lấy từ quy chế của trường.</summary>
-    public static void Scheme(SaveAssessmentScheme request, int minComponents = 1, decimal? minFinalWeight = null, IReadOnlyCollection<string>? cloCodes = null)
+    /// <param name="cloCodes">CLO của học phần; khi có, mọi CLO phải được ít nhất một đầu điểm đánh giá.</param>
+    /// <param name="ploCodes">PLO gắn với học phần; mỗi PLO phải được đánh giá qua ít nhất một CLO (theo mapping CLO–PLO).</param>
+    public static void Scheme(SaveAssessmentScheme request, int minComponents = 1, decimal? minFinalWeight = null, IReadOnlyCollection<string>? cloCodes = null,
+        IReadOnlyCollection<string>? ploCodes = null, IReadOnlyDictionary<string, IReadOnlyList<string>>? cloPlos = null)
     {
         if (request.Revision < 0 || request.Components is null || request.Components.Count is < 1 or > 20)
             Invalid("components", "Cần từ 1 đến 20 đầu điểm.");
@@ -44,6 +42,25 @@ public static partial class AcademicValidator
             Invalid("components", $"Quy chế của trường yêu cầu tối thiểu {minComponents} đầu điểm cho học phần này.");
         if (minFinalWeight is decimal min && request.Components!.Where(c => c.Kind == AcademicCodes.FinalExam).Sum(c => c.Weight) < min)
             Invalid("components", $"Quy chế yêu cầu điểm đánh giá cuối học phần chiếm tối thiểu {min}%.");
+        if (cloCodes is not null && Gaps(request.Components!, cloCodes, ploCodes, cloPlos) is { Any: true } gaps)
+            Invalid("components", GapMessage(gaps));
+    }
+
+    /// <summary>CLO chưa có đầu điểm nào đánh giá và PLO của học phần chưa được CLO nào đã đánh giá liên kết tới.</summary>
+    public static OutcomeGaps Gaps(IEnumerable<AssessmentComponentInput> components, IReadOnlyCollection<string> cloCodes,
+        IReadOnlyCollection<string>? ploCodes, IReadOnlyDictionary<string, IReadOnlyList<string>>? cloPlos)
+    {
+        var assessed = components.SelectMany(c => (c.Clos ?? new Dictionary<string, decimal>()).Where(m => m.Value > 0).Select(m => m.Key)).ToHashSet(StringComparer.Ordinal);
+        var reached = assessed.SelectMany(c => cloPlos is not null && cloPlos.TryGetValue(c, out var plos) ? plos : []).ToHashSet(StringComparer.Ordinal);
+        return new(cloCodes.Where(c => !assessed.Contains(c)).Distinct().Order(StringComparer.Ordinal).ToArray(),
+            (ploCodes ?? []).Where(p => !reached.Contains(p)).Distinct().Order(StringComparer.Ordinal).ToArray());
+    }
+    public static string GapMessage(OutcomeGaps gaps)
+    {
+        var parts = new List<string>();
+        if (gaps.Clos.Count > 0) parts.Add($"CLO chưa có đầu điểm nào đánh giá: {string.Join(", ", gaps.Clos)}");
+        if (gaps.Plos.Count > 0) parts.Add($"PLO của học phần chưa được đánh giá qua CLO nào: {string.Join(", ", gaps.Plos)} (kiểm tra mapping CLO–PLO)");
+        return "Cơ cấu điểm phải phủ đủ CLO/PLO của học phần. " + string.Join("; ", parts) + ".";
     }
     public static void Scores(IReadOnlyDictionary<string, decimal?>? scores, AssessmentScheme scheme, bool allowEmpty = false)
     {
@@ -80,10 +97,11 @@ public static partial class AcademicValidator
     public static IReadOnlyList<OfferingLecturerInput> Lecturers(IReadOnlyList<OfferingLecturerInput>? lecturers)
     {
         var list = lecturers ?? [];
+        if (list.Count == 0) Invalid("lecturers", "Lớp học phần phải được phân công giảng viên (đúng một giảng viên chính).");
         if (list.Count > 10 || list.Any(l => l is null || l.UserId < 1 || !AcademicCodes.LecturerRoles.Contains(l.Role)))
             Invalid("lecturers", "Tối đa 10 giảng viên; vai trò là giảng viên chính, trợ giảng hoặc giảng viên thực hành.");
         if (list.Select(l => l.UserId).Distinct().Count() != list.Count) Invalid("lecturers", "Mỗi giảng viên chỉ được phân công một vai trò trong lớp học phần.");
-        if (list.Count > 0 && list.Count(l => l.Role == AcademicCodes.MainLecturer) != 1) Invalid("lecturers", "Lớp học phần cần đúng một giảng viên chính.");
+        if (list.Count(l => l.Role == AcademicCodes.MainLecturer) != 1) Invalid("lecturers", "Lớp học phần cần đúng một giảng viên chính.");
         return list;
     }
     private static string GroupName(string? value)
@@ -111,10 +129,8 @@ public static partial class AcademicValidator
         var degree = string.IsNullOrWhiteSpace(request.Degree) ? null : request.Degree.Trim();
         if (title is not null && !AcademicCodes.AcademicTitles.Contains(title)) Invalid("academicTitle", "Học hàm là GS hoặc PGS.");
         if (degree is not null && !AcademicCodes.Degrees.Contains(degree)) Invalid("degree", "Học vị là CN, KS, ThS, TS hoặc TSKH.");
-        return new(Code(request.LecturerCode, "lecturerCode", 30), request.DepartmentId, title, degree);
+        return new(null, request.DepartmentId, title, degree);
     }
-    public static SaveHomeClass HomeClass(SaveHomeClass request) => new(Code(request.Code, "code", 30), Text(request.Name, "name", 1, 200),
-        string.IsNullOrWhiteSpace(request.CohortCode) ? null : Code(request.CohortCode, "cohortCode", 20), request.AdvisorUserId);
     public static UpdateStudent StudentProfile(UpdateStudent request)
     {
         if (!AcademicCodes.StudentStatuses.Contains(request.Status)) Invalid("status", "Trạng thái sinh viên không hợp lệ.");

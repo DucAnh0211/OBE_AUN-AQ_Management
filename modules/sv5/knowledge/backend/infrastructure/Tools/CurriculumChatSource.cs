@@ -15,7 +15,7 @@ namespace ObeAunQa.Modules.Knowledge.Infrastructure;
 /// </summary>
 public sealed class CurriculumChatSource(CurriculumService curriculum, IIdentityRepository users, HttpCurrentUser currentUser,
     IAccessControlService access, StudentDirectoryService students, IStudentDirectoryRepository studentRecords,
-    AcademicService academics, IOutcomeAnalyticsService outcomes, ChatAcademicScope scope) : ICurriculumChatSource
+    AcademicService academics, IOutcomeAnalyticsService outcomes, ChatAcademicScope scope, CourseRegistrationService registrations) : ICurriculumChatSource
 {
     private const int PageSize = 25;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -61,6 +61,9 @@ public sealed class CurriculumChatSource(CurriculumService curriculum, IIdentity
             case "my_outcomes":
                 (data, title) = await MyOutcomesAsync(user.Id, query, ct); url = "/me/transcript";
                 break;
+            case "my_offerings":
+                (data, title, url) = await MyOfferingsAsync(query, ct);
+                break;
             case "student_transcript":
                 (data, title, url) = await StudentTranscriptAsync(query, ct);
                 break;
@@ -80,7 +83,7 @@ public sealed class CurriculumChatSource(CurriculumService curriculum, IIdentity
                 data = new
                 {
                     offering = new { offering.Id, offering.Code, offering.GroupName, offering.AcademicPeriod, offering.SubjectCode, offering.SubjectName, offering.Credits, offering.GradeStatus },
-                    items = rows.Items.Select(e => new { e.StudentCode, e.FullName, e.HomeClassCode, e.AttemptKind, e.GradedComponents, e.TotalScore, e.LetterGrade, e.GradePoint, e.Passed, e.SpecialMark, e.Published }),
+                    items = rows.Items.Select(e => new { e.StudentCode, e.FullName, e.AttemptKind, e.GradedComponents, e.TotalScore, e.LetterGrade, e.GradePoint, e.Passed, e.SpecialMark, e.Published }),
                     page = rows.Page, pageSize = rows.PageSize, totalItems = rows.TotalItems, hasMore = rows.Page * rows.PageSize < rows.TotalItems,
                 };
                 title = $"Điểm lớp học phần {offering.Code} · {offering.SubjectCode} {offering.SubjectName} · {offering.AcademicPeriod}";
@@ -193,7 +196,7 @@ public sealed class CurriculumChatSource(CurriculumService curriculum, IIdentity
         var plos = result.Input.Plos.ToDictionary(p => p.Id);
         var data = new
         {
-            student = new { me.StudentCode, me.FullName, me.CohortCode, me.HomeClassCode },
+            student = new { me.StudentCode, me.FullName, me.CohortCode },
             policy = new { result.Input.Policy.CloThreshold, result.Input.Policy.PloThreshold },
             plos = result.PloStudents.Where(s => s.StudentId == me.Id).OrderBy(s => s.Code).Select(s => new
             {
@@ -215,17 +218,48 @@ public sealed class CurriculumChatSource(CurriculumService curriculum, IIdentity
     }
 
     /// <summary>School admins look a student up by code; several matches return candidates instead of guessing.</summary>
+    /// <summary>
+    /// Course offerings the signed-in student registered for. With offeringId: that offering's lecturers, assessment scheme,
+    /// CLOs with the PLOs they serve, and component scores once published. CourseRegistrationService admits only the student's own enrollments.
+    /// </summary>
+    private async Task<(object Data, string Title, string Url)> MyOfferingsAsync(CurriculumToolRequest query, CancellationToken ct)
+    {
+        static object Offering(CourseOfferingInfo o) => new { offeringId = o.Id, versionId = o.VersionId, courseId = o.ProgramCourseId, o.Code, o.SubjectCode, o.SubjectName,
+            o.Credits, o.AcademicPeriod, o.GroupName, o.GradeStatus, lecturers = o.Lecturers.Select(l => new { l.FullName, l.Role }) };
+        static object Result(MyCourseOffering m) => new { m.AttemptKind, m.Published, m.FinalScore, m.LetterGrade, m.GradePoint, m.Passed, m.SpecialMark };
+        if (query.OfferingId is long offeringId)
+        {
+            var detail = await registrations.MyOfferingAsync(offeringId, ct);
+            var o = detail.Summary.Offering;
+            return (new
+            {
+                offering = Offering(o), result = Result(detail.Summary),
+                components = detail.Scheme.Components.Select(c => new { c.Code, c.Name, c.Kind, c.Weight, c.MaxScore, clos = c.Clos,
+                    score = detail.Scores is null ? null : detail.Scores.GetValueOrDefault(c.Code) }),
+                clos = detail.Clos,
+                note = detail.Scores is null ? "Điểm từng đầu điểm chỉ hiển thị sau khi công bố." : null,
+            }, $"Lớp học phần {o.Code} · {o.SubjectCode} {o.SubjectName} · {o.AcademicPeriod}", $"/me/offerings/{o.Id}");
+        }
+        var rows = (await registrations.MyOfferingsAsync(ct))
+            .Where(m => string.IsNullOrWhiteSpace(query.Period) || m.Offering.AcademicPeriod == query.Period.Trim())
+            .Where(m => string.IsNullOrWhiteSpace(query.Search) || $"{m.Offering.Code} {m.Offering.SubjectCode} {m.Offering.SubjectName}".Contains(query.Search.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        var page = rows.Skip((query.Page - 1) * PageSize).Take(PageSize).Select(m => new { offering = Offering(m.Offering), result = Result(m) });
+        return (new { items = page, page = query.Page, pageSize = PageSize, totalItems = rows.Length, hasMore = query.Page * PageSize < rows.Length },
+            "Lớp học phần tôi đã đăng ký", "/me/offerings");
+    }
+
     private async Task<(object Data, string Title, string Url)> StudentTranscriptAsync(CurriculumToolRequest query, CancellationToken ct)
     {
         if (currentUser.UniversityId is not long school) throw new KnowledgeException(400, "Hãy chọn trường trước khi tra cứu sinh viên.");
         if (string.IsNullOrWhiteSpace(query.Search) || query.Search.Trim().Length < 3)
             throw new KnowledgeException(400, "Cần mã sinh viên (hoặc ít nhất 3 ký tự của mã/tên) để tra cứu bảng điểm.");
-        var matches = await students.StudentsAsync(school, 1, query.Search.Trim(), null, null, ct);
+        var matches = await students.StudentsAsync(school, 1, query.Search.Trim(), ct);
         var exact = matches.Items.Where(s => string.Equals(s.StudentCode, query.Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
         var chosen = exact.Length == 1 ? exact[0] : matches.TotalItems == 1 ? matches.Items[0] : null;
         if (chosen is null)
             return (new { needsClarification = true, totalItems = matches.TotalItems,
-                candidates = matches.Items.Take(10).Select(s => new { s.StudentCode, s.FullName, s.HomeClassCode, s.CohortCode }) }, "Sinh viên phù hợp",
+                candidates = matches.Items.Take(10).Select(s => new { s.StudentCode, s.FullName, s.CohortCode }) }, "Sinh viên phù hợp",
                 $"/curriculum/universities/{school}/students");
         return (await students.TranscriptAsync(school, chosen.Id, ct), $"Bảng điểm sinh viên {chosen.StudentCode}",
             $"/curriculum/universities/{school}/students/{chosen.Id}/transcript");

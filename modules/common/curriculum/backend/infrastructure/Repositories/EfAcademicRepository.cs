@@ -30,9 +30,12 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
             where ids.Contains(m.ComponentId) select new { m.ComponentId, clo.Code, m.Weight }).ToArrayAsync(ct);
         var cloCodes = await db.Clos.AsNoTracking().Where(c => c.ProgramCourseId == courseId).OrderBy(c => c.Code).Select(c => c.Code).ToArrayAsync(ct);
         var locked = await db.Set<GradeChange>().AnyAsync(g => ids.Contains(g.ComponentId), ct);
+        var ploCodes = await db.CoursePlos.AsNoTracking().Where(m => m.ProgramCourseId == courseId).Select(m => m.Plo.Code).Distinct().OrderBy(c => c).ToArrayAsync(ct);
+        var links = await db.CloPlos.AsNoTracking().Where(m => m.ProgramCourseId == courseId).Select(m => new { Clo = m.Clo.Code, Plo = m.CoursePlo.Plo.Code }).ToArrayAsync(ct);
         return new(courseId, course.GradeSchemeRevision, locked || course.Archived,
             components.Select(c => new AssessmentComponentInput(c.Code, c.Name, c.Weight, c.MaxScore, c.Kind,
-                maps.Where(m => m.ComponentId == c.Id).ToDictionary(m => m.Code, m => m.Weight))).ToArray(), cloCodes);
+                maps.Where(m => m.ComponentId == c.Id).ToDictionary(m => m.Code, m => m.Weight))).ToArray(), cloCodes, ploCodes,
+            links.GroupBy(l => l.Clo).ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(l => l.Plo).Distinct().Order(StringComparer.Ordinal).ToArray()));
     }
     public async Task<AssessmentScheme> SaveSchemeAsync(long versionId, long courseId, SaveAssessmentScheme request, CancellationToken ct)
     {
@@ -95,9 +98,14 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
         var componentIds = components.Select(c => c.Id).ToArray();
         var maps = await db.Set<AssessmentComponentClo>().AsNoTracking().Where(m => componentIds.Contains(m.ComponentId)).ToArrayAsync(ct);
         var clos = await db.Clos.AsNoTracking().Where(c => ids.Contains(c.ProgramCourseId)).Select(c => new { c.Id, c.ProgramCourseId, c.Code }).ToArrayAsync(ct);
+        var coursePlos = await db.CoursePlos.AsNoTracking().Where(m => ids.Contains(m.ProgramCourseId)).Select(m => new { m.Id, m.ProgramCourseId, m.Plo.Code }).ToArrayAsync(ct);
+        var cloPlos = await db.CloPlos.AsNoTracking().Where(m => ids.Contains(m.ProgramCourseId)).Select(m => new { m.CloId, m.CoursePloId }).ToArrayAsync(ct);
+        var assessed = maps.Where(m => m.Weight > 0).Select(m => m.CloId).ToHashSet();
+        var reached = cloPlos.Where(m => assessed.Contains(m.CloId)).Select(m => m.CoursePloId).ToHashSet();
         return courses.Select(c => new AssessmentCoverageItem(c.Id, c.CourseCodeSnapshot, c.CourseNameSnapshot, components.Count(x => x.ProgramCourseId == c.Id),
             components.Where(x => x.ProgramCourseId == c.Id && !maps.Any(m => m.ComponentId == x.Id)).OrderBy(x => x.DisplayOrder).Select(x => x.Code).ToArray(),
-            clos.Where(x => x.ProgramCourseId == c.Id && !maps.Any(m => m.CloId == x.Id)).OrderBy(x => x.Code).Select(x => x.Code).ToArray())).ToArray();
+            clos.Where(x => x.ProgramCourseId == c.Id && !assessed.Contains(x.Id)).OrderBy(x => x.Code).Select(x => x.Code).ToArray(),
+            coursePlos.Where(x => x.ProgramCourseId == c.Id && !reached.Contains(x.Id)).Select(x => x.Code).Distinct().Order(StringComparer.Ordinal).ToArray())).ToArray();
     }
 
     // ---- Sổ điểm lớp học phần ----
@@ -107,8 +115,6 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
         var offering = await db.Set<CourseOffering>().Include(o => o.Lecturers).SingleOrDefaultAsync(o => o.Id == info.Id && o.ProgramVersionId == info.VersionId, ct)
             ?? throw new CurriculumNotFoundException("lớp học phần", info.Id);
         if (!SystemRoles.IsAdmin(user.Role) && (user.Role != SystemRoles.Lecturer || offering.Lecturers.All(l => l.UserId != user.UserId))) throw new AcademicAccessException();
-        if(user.Role==SystemRoles.Lecturer && !await (from c in db.ProgramCourses join p in db.Set<LecturerProfile>() on c.Course.DepartmentId equals p.DepartmentId
-            where c.Id==offering.ProgramCourseId && p.UserId==user.UserId && p.DepartmentId!=null select c.Id).AnyAsync(ct)) throw new AcademicAccessException();
         if (!await db.ProgramCourses.AnyAsync(c => c.Id == offering.ProgramCourseId && c.ArchivedAt == null, ct))
             throw new CurriculumNotFoundException("học phần đang hoạt động", offering.ProgramCourseId);
         return offering;
@@ -125,12 +131,12 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
     }
     private static decimal? Total(AssessmentComponent[] components, IEnumerable<StudentGrade> grades, Rules rules) =>
         GradeRules.Total(components.Select(c => ((decimal?)grades.SingleOrDefault(g => g.ComponentId == c.Id)?.Score, c.MaxScore, c.Weight)), rules.Policy.CourseScoreDecimals);
-    private static EnrollmentInfo Info(CourseEnrollment e, AssessmentComponent[] components, StudentGrade[] grades, Rules rules, string? homeClass)
+    private static EnrollmentInfo Info(CourseEnrollment e, AssessmentComponent[] components, StudentGrade[] grades, Rules rules)
     {
         var total = Total(components, grades, rules);
         var outcome = e.PublishedAt != null ? new GradeOutcome(e.FinalScore, e.LetterGrade, e.GradePoint, e.Passed) : GradeRules.Outcome(total, e.SpecialMark, rules.Bands);
         return new(e.Id, e.Student.StudentCode, e.Student.FullName, e.AcademicPeriod, e.Revision, grades.Length,
-            e.PublishedAt != null ? e.FinalScore : total, outcome.Letter, outcome.Point4, outcome.Passed, e.SpecialMark, e.AttemptKind, homeClass, e.PublishedAt != null);
+            e.PublishedAt != null ? e.FinalScore : total, outcome.Letter, outcome.Point4, outcome.Passed, e.SpecialMark, e.AttemptKind, e.PublishedAt != null);
     }
     private async Task<EnrollmentInfo[]> Infos(CourseEnrollment[] rows, CourseOfferingInfo offering, CancellationToken ct)
     {
@@ -138,10 +144,7 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
         var components = await Components(offering.ProgramCourseId, ct);
         var grades = await db.Set<StudentGrade>().AsNoTracking().Where(g => ids.Contains(g.EnrollmentId)).ToArrayAsync(ct);
         var rules = await RulesForVersion(offering.VersionId, ct);
-        var classIds = rows.Where(r => r.Student.HomeClassId != null).Select(r => r.Student.HomeClassId!.Value).Distinct().ToArray();
-        var classes = await db.Set<HomeClass>().AsNoTracking().Where(c => classIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Code, ct);
-        return rows.Select(e => Info(e, components, grades.Where(g => g.EnrollmentId == e.Id).ToArray(), rules,
-            e.Student.HomeClassId is long h && classes.TryGetValue(h, out var code) ? code : null)).ToArray();
+        return rows.Select(e => Info(e, components, grades.Where(g => g.EnrollmentId == e.Id).ToArray(), rules)).ToArray();
     }
     public async Task<PagedResult<EnrollmentInfo>> StudentsAsync(CourseOfferingInfo offering, int page, string? search, CancellationToken ct)
     {
@@ -150,26 +153,6 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
         var count = await query.LongCountAsync(ct);
         var rows = await query.OrderBy(e => e.Student.StudentCode).Skip((page - 1) * 50).Take(50).ToArrayAsync(ct);
         return PagedResult<EnrollmentInfo>.Create(await Infos(rows, offering, ct), page, 50, count);
-    }
-    public async Task<EnrollmentInfo> EnrollAsync(CourseOfferingInfo info, EnrollStudent request, CancellationToken ct)
-    {
-        var id = await writes.RunAsync(async () => {
-            var offering = await LockOffering(info, ct); RequireDraft(offering);
-            var university = await db.UniversityOfVersionAsync(offering.ProgramVersionId, ct);
-            var student = await db.Set<AcademicStudent>().SingleOrDefaultAsync(s => s.UniversityId == university && s.StudentCode == request.StudentCode, ct);
-            if (student is not null && student.FullName != request.FullName) throw new CurriculumConflictException("student_name_mismatch", "Mã sinh viên đã tồn tại với họ tên khác. Hãy kiểm tra danh sách gốc.");
-            if (student is null) {
-                student = new() { UniversityId = university, StudentCode = request.StudentCode, FullName = request.FullName, CreatedAt = DateTime.UtcNow };
-                db.Add(student); await db.SaveChangesAsync(ct);
-            }
-            if (await db.Set<CourseEnrollment>().AnyAsync(e => e.StudentId == student.Id && e.OfferingId == offering.Id, ct))
-                throw new CurriculumConflictException("already_enrolled", "Sinh viên đã có trong lớp học phần này.");
-            if (await EnrollmentWriter.BlockerAsync(db, offering, student, ct) is string blocker) throw new CurriculumConflictException("enroll_blocked", blocker);
-            if (await EnrollmentWriter.OverCapacityAsync(db, offering, 1, ct)) throw new CurriculumConflictException("offering_full", $"Lớp học phần đã đủ sĩ số tối đa {offering.Capacity}.");
-            var row = await EnrollmentWriter.AddAsync(db, offering, student, ct);
-            await db.SaveChangesAsync(ct); return row.Id;
-        }, ct);
-        return (await GradesAsync(info, id, ct)).Enrollment;
     }
     public async Task<StudentGradebook> GradesAsync(CourseOfferingInfo offering, long enrollmentId, CancellationToken ct)
     {
@@ -195,7 +178,7 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
             if (offering.GradeStatus != AcademicCodes.Draft && !SystemRoles.IsAdmin(user.Role))
                 throw new CurriculumConflictException("grades_locked", "Điểm đã nộp hoặc đã công bố. Liên hệ phòng đào tạo để trả lại hoặc phúc khảo.");
             var published = offering.GradeStatus == AcademicCodes.Published;
-            if(published && !approved) throw new CurriculumConflictException("approval_required", "?i?m ?? c?ng b? ch? ???c s?a th?ng qua y?u c?u ???c ph? duy?t.");
+            if(published && !approved) throw new CurriculumConflictException("approval_required", "Điểm đã công bố chỉ được sửa thông qua yêu cầu phúc khảo/sửa điểm đã được phê duyệt.");
             if (published && request.Reason is null) AcademicValidator.Invalid("reason", "Sửa điểm đã công bố cần ghi lý do (ví dụ kết quả phúc khảo).");
             var scheme = await SchemeAsync(offering.ProgramVersionId, offering.ProgramCourseId, ct); Revision(scheme.Revision, request.SchemeRevision);
             AcademicValidator.Scores(request.Scores, scheme, allowEmpty: true);
@@ -256,7 +239,11 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
         {
             case "submit":
                 if (offering.GradeStatus != AcademicCodes.Draft) throw new CurriculumConflictException("grade_status", "Chỉ nộp sổ điểm đang ở trạng thái đang nhập.");
+                if (components.Length == 0) throw new CurriculumConflictException("scheme_missing", "Học phần chưa có cơ cấu điểm. Admin cần cấu hình đề cương trước khi nhập điểm.");
+                if ((await SchemeAsync(offering.ProgramVersionId, offering.ProgramCourseId, ct)).Gaps() is { Any: true } gaps)
+                    throw new CurriculumConflictException("scheme_incomplete", AcademicValidator.GapMessage(gaps) + " Liên hệ phòng đào tạo cập nhật cơ cấu điểm trước khi nộp.");
                 RequireComplete();
+                offering.RegistrationOpen = false;
                 offering.GradeStatus = AcademicCodes.Submitted; offering.SubmittedAt = now; offering.SubmittedBy = actorId; offering.StatusNote = null;
                 break;
             case "publish":
@@ -277,33 +264,26 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
     }, ct);
     public Task<AcademicImportPreview> ImportAsync(CourseOfferingInfo info, AcademicImportRequest request, bool apply, long actorId, CancellationToken ct) => writes.RunAsync(async () => {
         var offering = await LockOffering(info, ct); RequireDraft(offering);
-        var period = AcademicValidator.Period(request.AcademicPeriod);
+        _ = AcademicValidator.Period(request.AcademicPeriod);
         var scheme = await SchemeAsync(offering.ProgramVersionId, offering.ProgramCourseId, ct);
-        if (request.Mode == "grades") Revision(scheme.Revision, request.SchemeRevision);
+        Revision(scheme.Revision, request.SchemeRevision);
         var universityId = await db.UniversityOfVersionAsync(offering.ProgramVersionId, ct);
         var checks = new List<AcademicImportRowResult>(); var seen = new HashSet<string>(StringComparer.Ordinal);
-        var adding = 0;
         foreach (var raw in request.Rows)
         {
             var errors = new List<string>(); var row = raw; CourseEnrollment? enrollment = null;
             try {
                 if (raw is null || raw.RowNumber < 1 || raw.Scores is null) AcademicValidator.Invalid("rows", "Dòng hoặc dữ liệu điểm không hợp lệ.");
-                var normalized = AcademicValidator.Student(new(raw!.StudentCode, string.IsNullOrWhiteSpace(raw.FullName) && request.Mode == "grades" ? "Không cung cấp" : raw.FullName, period));
-                row = raw with { StudentCode = normalized.StudentCode, FullName = request.Mode == "grades" && string.IsNullOrWhiteSpace(raw.FullName) ? "" : normalized.FullName };
+                row = raw! with { StudentCode = AcademicValidator.StudentCode(raw.StudentCode),
+                    FullName = string.IsNullOrWhiteSpace(raw.FullName) ? "" : AcademicValidator.FullName(raw.FullName) };
                 if (!seen.Add(row.StudentCode)) errors.Add("Mã sinh viên bị trùng trong tệp.");
                 var student = await db.Set<AcademicStudent>().SingleOrDefaultAsync(s => s.UniversityId == universityId && s.StudentCode == row.StudentCode, ct);
                 if (student is not null && row.FullName.Length > 0 && student.FullName != row.FullName) errors.Add("Họ tên không khớp mã sinh viên đã có.");
                 if (student is not null) enrollment = await db.Set<CourseEnrollment>().SingleOrDefaultAsync(e => e.OfferingId == offering.Id && e.StudentId == student.Id, ct);
-                if (request.Mode == "students") {
-                    if (row.Scores.Count > 0) errors.Add("Chế độ sinh viên không nhận cột điểm.");
-                    if (apply && raw.ExpectedRevision != enrollment?.Revision) errors.Add("Danh sách đã thay đổi sau khi xem trước. Hãy xem trước lại.");
-                    if (enrollment is null && student is not null && await EnrollmentWriter.BlockerAsync(db, offering, student, ct) is string blocker) errors.Add(blocker);
-                    if (enrollment is null) adding++;
-                }
-                else {
+                {
                     AcademicValidator.Scores(row.Scores, scheme);
                     if (!row.Scores.Values.Any(s => s.HasValue)) errors.Add("Dòng không có điểm để nhập.");
-                    if (enrollment is null) errors.Add("Sinh viên chưa có trong lớp học phần. Hãy import danh sách trước.");
+                    if (enrollment is null) errors.Add("Sinh viên chưa đăng ký lớp học phần này. Sinh viên phải tự đăng ký trước khi nhập điểm.");
                     else {
                         if (apply && raw.ExpectedRevision != enrollment.Revision) errors.Add("Điểm đã thay đổi sau khi xem trước. Hãy xem trước lại.");
                         var existing = await (from g in db.Set<StudentGrade>() join c in db.Set<AssessmentComponent>() on g.ComponentId equals c.Id
@@ -314,25 +294,18 @@ internal sealed class EfAcademicRepository(CurriculumDbContext db, CurriculumWri
                 }
             }
             catch (CurriculumValidationException ex) { errors.AddRange(ex.Errors.Values.SelectMany(x => x)); }
-            checks.Add(new(row with { ExpectedRevision = enrollment?.Revision }, errors.Count > 0 ? "error" : request.Mode == "grades" ? "update" : enrollment is null ? "add" : "skip", errors));
+            checks.Add(new(row with { ExpectedRevision = enrollment?.Revision }, errors.Count > 0 ? "error" : "update", errors));
         }
-        if (request.Mode == "students" && await EnrollmentWriter.OverCapacityAsync(db, offering, adding, ct))
-            checks.Add(new(new(0, "", "", new Dictionary<string, decimal?>()), "error", [$"Vượt sĩ số tối đa {offering.Capacity} của lớp học phần."]));
         var valid = checks.All(c => c.Errors.Count == 0);
         if (!apply || !valid) return new AcademicImportPreview(valid, checks);
         var components = await Components(offering.ProgramCourseId, ct); int applied = 0;
         foreach (var check in checks)
         {
             var row = check.Row;
-            if (check.Action == "skip") continue;
-            var student = await db.Set<AcademicStudent>().SingleOrDefaultAsync(s => s.UniversityId == universityId && s.StudentCode == row.StudentCode, ct);
-            if (student is null) { student = new() { UniversityId = universityId, StudentCode = row.StudentCode, FullName = row.FullName, CreatedAt = DateTime.UtcNow }; db.Add(student); await db.SaveChangesAsync(ct); }
-            if (request.Mode == "students") await EnrollmentWriter.AddAsync(db, offering, student, ct);
-            else {
-                var enrollment = await db.Set<CourseEnrollment>().SingleAsync(e => e.OfferingId == offering.Id && e.StudentId == student.Id, ct);
-                await PutGrades(enrollment, components, row.Scores.Where(s => s.Value.HasValue).ToDictionary(s => s.Key, s => s.Value), actorId, "import", null, ct);
-                enrollment.Revision++;
-            }
+            var student = await db.Set<AcademicStudent>().SingleAsync(s => s.UniversityId == universityId && s.StudentCode == row.StudentCode, ct);
+            var enrollment = await db.Set<CourseEnrollment>().SingleAsync(e => e.OfferingId == offering.Id && e.StudentId == student.Id, ct);
+            await PutGrades(enrollment, components, row.Scores.Where(s => s.Value.HasValue).ToDictionary(s => s.Key, s => s.Value), actorId, "import", null, ct);
+            enrollment.Revision++;
             applied++;
         }
         return new AcademicImportPreview(true, checks, applied);

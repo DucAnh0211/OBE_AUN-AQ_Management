@@ -3,7 +3,7 @@ using ObeAunQa.Modules.Curriculum.Domain;
 using ObeAunQa.Modules.Curriculum.Domain.Entities;
 namespace ObeAunQa.Modules.Curriculum.Infrastructure;
 
-/// <summary>Quy tắc ghi danh chung cho nhập tay, import và thêm cả lớp sinh hoạt vào lớp học phần.</summary>
+/// <summary>Quy tắc ghi danh khi sinh viên tự đăng ký lớp học phần.</summary>
 internal static class EnrollmentWriter
 {
     public static async Task<string?> BlockerAsync(CurriculumDbContext db, CourseOffering offering, AcademicStudent student, CancellationToken ct)

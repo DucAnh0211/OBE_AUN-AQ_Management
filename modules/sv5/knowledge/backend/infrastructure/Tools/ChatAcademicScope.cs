@@ -6,14 +6,12 @@ namespace ObeAunQa.Modules.Knowledge.Infrastructure;
 /// <summary>Chatbot-only read scopes over curriculum data. School isolation comes from CurriculumDbContext's query filters.</summary>
 public sealed class ChatAcademicScope(CurriculumDbContext db)
 {
-    /// <summary>Program courses a lecturer may ask about: owned by their department, or with an offering they teach.</summary>
+    /// <summary>Program courses a lecturer may ask about: those with an offering they are assigned to (lecturers are not bound to one department).</summary>
     public async Task<HashSet<long>> LecturerCoursesAsync(long userId, CancellationToken ct)
     {
-        var department = await db.Set<LecturerProfile>().AsNoTracking().Where(p => p.UserId == userId)
-            .Select(p => p.DepartmentId).SingleOrDefaultAsync(ct);
         var taught = db.Set<CourseOffering>().Where(o => o.Lecturers.Any(l => l.UserId == userId)).Select(o => o.ProgramCourseId);
         var ids = await db.ProgramCourses.AsNoTracking()
-            .Where(c => c.ArchivedAt == null && (department != null && c.Course.DepartmentId == department || taught.Contains(c.Id)))
+            .Where(c => c.ArchivedAt == null && taught.Contains(c.Id))
             .Select(c => c.Id).ToArrayAsync(ct);
         return ids.ToHashSet();
     }

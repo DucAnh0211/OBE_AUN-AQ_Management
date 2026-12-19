@@ -22,7 +22,6 @@ export const academicApi = {
   coverage: (v: number) => apiJson<AssessmentCoverage[]>(`${root(v)}/assessment-coverage`),
   policy: (v: number) => apiJson<GradingPolicy>(`${root(v)}/grading-policy`),
   students: (v: number, c: number, page: number, search: string) => apiJson<PagedResult<Enrollment>>(`${course(v, c)}/students?${new URLSearchParams({ page: String(page), search })}`),
-  enroll: (v: number, c: number, studentCode: string, fullName: string, academicPeriod: string) => apiJson<Enrollment>(`${course(v, c)}/students`, json("POST", { studentCode, fullName, academicPeriod })),
   grades: (v: number, c: number, e: number) => apiJson<Gradebook>(`${course(v, c)}/students/${e}/grades`),
   saveGrades: (v: number, c: number, e: number, book: Gradebook, scores: Record<string, number | null>, specialMark: string | null, reason: string | null) =>
     apiJson<Gradebook>(`${course(v, c)}/students/${e}/grades`, json("PUT", { revision: book.enrollment.revision, schemeRevision: book.scheme.revision, scores, specialMark, reason })),

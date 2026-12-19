@@ -57,9 +57,12 @@ public static class CurriculumModule
         services.AddScoped<AcademicService>();
         services.AddScoped<ICourseOfferingRepository, EfCourseOfferingRepository>();
         services.AddScoped<CourseOfferingService>();
+        services.AddScoped<ICourseRegistrationRepository, EfCourseRegistrationRepository>();
+        services.AddScoped<CourseRegistrationService>();
         services.AddScoped<UniversityService>();
         services.AddScoped<IOrganizationRepository, EfOrganizationRepository>();
         services.AddScoped<OrganizationService>();
+        services.AddScoped<IAcademicAccountProvisioner, AcademicAccountProvisioner>();
         services.AddScoped<IStudentDirectoryRepository, EfStudentDirectoryRepository>();
         services.AddScoped<StudentDirectoryService>();
         services.AddExceptionHandler<CurriculumExceptionHandler>();
@@ -83,8 +86,8 @@ public static class CurriculumModule
             "clos",
             "curriculum-mapping",
             "org-units",
-            "home-classes",
             "course-offerings",
+            "course-registration",
             "gradebooks",
             "transcripts"
         }));

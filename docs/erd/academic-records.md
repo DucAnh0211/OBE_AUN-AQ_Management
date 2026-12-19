@@ -20,11 +20,8 @@ erDiagram
     program_courses ||--o{ assessment_components : "đề cương đánh giá"
     assessment_components ||--o{ assessment_component_clos : ""
     clos ||--o{ assessment_component_clos : "đầu điểm đo CLO"
-    program_versions ||--o{ home_classes : "lớp sinh hoạt theo khóa"
-    home_classes |o--o{ academic_students : ""
     universities ||--o{ academic_students : "MSSV duy nhất/trường"
     program_courses ||--o{ course_offerings : "lớp học phần / học kỳ"
-    home_classes |o--o{ course_offerings : "mở riêng cho lớp"
     course_offerings ||--o{ offering_lecturers : "GV chính, trợ giảng, TH"
     course_offerings ||--o{ course_enrollments : "sổ điểm"
     academic_students ||--o{ course_enrollments : "lần học"
@@ -39,9 +36,8 @@ erDiagram
     program_courses { bigint id PK  int credits  bool counts_toward_gpa  int grade_scheme_revision }
     assessment_components { bigint Id PK  bigint ProgramCourseId  string Code  string Kind  decimal Weight  decimal MaxScore }
     assessment_component_clos { bigint ComponentId PK  bigint CloId PK  decimal Weight }
-    home_classes { bigint Id PK  bigint ProgramVersionId  string CohortCode  string Code  bigint AdvisorUserId }
-    academic_students { bigint Id PK  string StudentCode  string FullName  string CohortCode  string Status  bigint HomeClassId  bigint UserId UK }
-    course_offerings { bigint Id PK  string Code UK  string AcademicPeriod  string GroupName  int Capacity  string GradeStatus  datetime PublishedAt }
+    academic_students { bigint Id PK  string StudentCode  string FullName  string CohortCode  string Status  bigint ProgramVersionId  bigint UserId UK }
+    course_offerings { bigint Id PK  string Code UK  string AcademicPeriod  string GroupName  int Capacity  bool RegistrationOpen  string GradeStatus  datetime PublishedAt }
     offering_lecturers { bigint OfferingId PK  bigint UserId PK  string Role }
     course_enrollments { bigint Id PK  string AttemptKind  string SpecialMark  decimal FinalScore  string LetterGrade  decimal GradePoint  bool Passed  datetime PublishedAt }
     student_grades { bigint EnrollmentId PK  bigint ComponentId PK  decimal Score }

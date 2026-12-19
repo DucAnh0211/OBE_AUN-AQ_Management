@@ -6,6 +6,8 @@ public interface IIdentityRepository : IAssignmentCloneService
     Task<string?> SchoolNameAsync(long id,CancellationToken ct);
     Task<SecurityUser?> FindByEmailAsync(string email,CancellationToken ct);
     Task<SecurityUser?> FindByIdAsync(long id,CancellationToken ct);
+    /// <summary>Removes an account that was just created, when its academic record could not be made.</summary>
+    Task DeleteNewUserAsync(long id,CancellationToken ct);
     Task<long> CountActiveAdminsAsync(CancellationToken ct);
     Task<SecurityUser> CreateUserAsync(string email,string normalizedEmail,string fullName,string passwordHash,string role,bool mustChangePassword,CancellationToken ct,long? universityId=null);
     Task RecordFailedLoginAsync(long id,bool lockAccount,CancellationToken ct);

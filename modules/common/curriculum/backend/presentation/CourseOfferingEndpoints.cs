@@ -28,7 +28,7 @@ internal static class CourseOfferingEndpoints
             Results.Ok(await s.UpdateOfferingAsync(versionId, offeringId, r, ct))).RequireAuthorization(AuthorizationPolicies.AdminOnly);
         group.MapPut("/offerings/{offeringId:long:min(1)}/lecturers", async (long versionId, long offeringId, SaveOfferingLecturers r, CourseOfferingService s, CancellationToken ct) =>
             Results.Ok(await s.SaveLecturersAsync(versionId, offeringId, r, ct))).RequireAuthorization(AuthorizationPolicies.AdminOnly);
-        group.MapPost("/offerings/{offeringId:long:min(1)}/enroll-home-class", async (long versionId, long offeringId, EnrollHomeClass r, CourseOfferingService s, CancellationToken ct) =>
-            Results.Ok(await s.EnrollHomeClassAsync(versionId, offeringId, r, ct))).RequireAuthorization(AuthorizationPolicies.AdminOnly);
+        group.MapPut("/offerings/{offeringId:long:min(1)}/registration", async (long versionId, long offeringId, SetOfferingRegistration r, CourseOfferingService s, CancellationToken ct) =>
+            Results.Ok(await s.SetRegistrationAsync(versionId, offeringId, r, ct))).RequireAuthorization(AuthorizationPolicies.AdminOnly);
     }
 }

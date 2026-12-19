@@ -10,8 +10,8 @@ periods=[{'name':'2027-2028','semesters':[{'name':'Học kỳ 1','period':'2027-
  {'name':'2026-2027','semesters':[{'name':'Học kỳ 1','period':'2026-2027-HK1'},{'name':'Học kỳ 2','period':'2026-2027-HK2'},{'name':'Học kỳ hè','period':'2026-2027-HKHE'}]},
  {'name':'2020','semesters':[{'name':'Học kỳ 1','period':'2020-HK1'}]}]
 def offering(period): return {'id':1,'versionId':1,'programCourseId':1,'academicPeriod':period,'code':'100001','groupName':'N01','subjectCode':'000001','subjectName':'Học phần thử',
-  'credits':3,'lecturers':[{'userId':7,'fullName':'GV Chính','email':'gv@example.test','role':'main'}],'readOnly':False,'studentCount':2,'capacity':40,'targetHomeClassId':None,
-  'targetHomeClassCode':None,'gradeStatus':'draft','statusNote':None,'publishedAt':None}
+  'credits':3,'lecturers':[{'userId':7,'fullName':'GV Chính','email':'gv@example.test','role':'main'}],'readOnly':False,'studentCount':2,'capacity':40,
+  'gradeStatus':'draft','statusNote':None,'publishedAt':None}
 queries=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(channel=os.environ.get('SMOKE_CHANNEL','msedge') or None,headless=True); page=browser.new_page(viewport={'width':1440,'height':1000}); errors=[]

@@ -19,7 +19,8 @@ import { ProgramCoursesPage, ProgramVersionsPage } from "./curriculum/Curriculum
 import { SubjectOfferingsPage } from "../../../modules/common/curriculum/frontend/pages/SubjectOfferingsPage";
 import { OfferingsByPeriodPage } from "../../../modules/common/curriculum/frontend/pages/OfferingPages";
 import { AssessmentOverviewPage, CourseAssessmentPage, CourseStudentsPage, StudentGradesPage } from "../../../modules/common/curriculum/frontend/pages/AcademicPages";
-import { HomeClassesPage, HomeClassPage, MyTranscriptPage, StudentDirectoryPage, TranscriptPage } from "../../../modules/common/curriculum/frontend/pages/DirectoryPages";
+import { MyTranscriptPage, StudentDirectoryPage, TranscriptPage } from "../../../modules/common/curriculum/frontend/pages/DirectoryPages";
+import { MyCourseDetailPage, MyCoursesPage } from "../../../modules/common/curriculum/frontend/pages/StudentCoursePages";
 import { GradingPolicyPage, LecturersPage, OrgUnitsPage } from "../../../modules/common/curriculum/frontend/pages/OrganizationPages";
 import { UniversitiesPage, UniversityProgramsPage } from "./curriculum/UniversityPages";
 import {
@@ -62,7 +63,7 @@ function ModulePage({ module }: { module: FrontendModuleDefinition }) {
   </section>;
 }
 
-/** "Lớp theo học kỳ" cũ đã tách thành lớp học phần theo học kỳ và lớp sinh hoạt. */
+/** Đường dẫn cũ ("lớp theo học kỳ", lớp sinh hoạt đã bỏ) chuyển về danh sách lớp học phần. */
 function LegacyClassesRedirect() {
   const { versionId } = useParams();
   return <Navigate to={`/curriculum/versions/${versionId}/offerings`} replace />;
@@ -105,11 +106,12 @@ export function App() {
         {isStaff && <Route path="/curriculum/versions/:versionId/courses/:courseId/offerings" element={<SubjectOfferingsPage />} />}
         {isStaff && <Route path="/curriculum/versions/:versionId/offerings" element={<OfferingsByPeriodPage isAdmin={isAdmin} />} />}
         {isStaff && <Route path="/curriculum/versions/:versionId/classes/*" element={<LegacyClassesRedirect />} />}
-        {isStaff && <Route path="/curriculum/versions/:versionId/home-classes" element={<HomeClassesPage isAdmin={isAdmin} />} />}
-        {isStaff && <Route path="/curriculum/versions/:versionId/home-classes/:homeClassId" element={<HomeClassPage isAdmin={isAdmin} />} />}
+        {isStaff && <Route path="/curriculum/versions/:versionId/home-classes/*" element={<LegacyClassesRedirect />} />}
         {isStaff && <Route path="/curriculum/versions/:versionId/offerings/:offeringId/students" element={<CourseStudentsPage isAdmin={isAdmin} userId={user.id} />} />}
         {isStaff && <Route path="/curriculum/versions/:versionId/offerings/:offeringId/students/:enrollmentId/grades" element={<StudentGradesPage isAdmin={isAdmin} />} />}
         {user.role === "student" && <Route path="/me/transcript" element={<MyTranscriptPage />} />}
+        {user.role === "student" && <Route path="/me/offerings" element={<MyCoursesPage />} />}
+        {user.role === "student" && <Route path="/me/offerings/:offeringId" element={<MyCourseDetailPage />} />}
         {isAdmin && <Route path="/admin/lecturers" element={<LecturersPage />} />}
         <Route path="/curriculum/versions/:versionId/courses/:courseId/outcomes" element={<CourseOutcomesPage />} />
         {isStaff && <Route path="/curriculum/versions/:versionId/offerings/:offeringId/grade-grid" element={<GradeGridPage />} />}

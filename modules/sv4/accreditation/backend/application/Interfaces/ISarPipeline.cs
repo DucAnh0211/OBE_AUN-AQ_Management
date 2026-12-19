@@ -19,6 +19,9 @@ public interface ISarPipeline
     // AI SAR check of one requirement against its rubric (checkpoints), each positive verdict backed by verbatim quotes.
     Task<SarRubricResult> RubricAsync(SarRubricRequest request, CancellationToken ct);
 
+    // AI self-assessment report: the draft of one AUN-QA criterion, every factual statement tied to an offered source.
+    Task<ReportAiResult> ReportSectionAsync(ReportAiRequest request, CancellationToken ct);
+
     // AI Evidence Assistant on one document: summary, document type and the requirements it may support.
     Task<EvidenceAnalysisResult> AnalyzeEvidenceAsync(string fileName, byte[] content, EvidenceAnalysisRequest request, CancellationToken ct);
 

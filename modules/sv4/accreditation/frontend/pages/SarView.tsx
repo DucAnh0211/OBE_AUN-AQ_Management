@@ -6,7 +6,7 @@ import { dossierApi } from "../api";
 import type { AiUsageSummary, RequirementCheck, SarDocument, SarSection } from "../types";
 import { checkLabels, Chip, KnowledgeChip, readerPath, saveBlob, sarLabels, useDossier } from "./dossier-ui";
 
-const operationLabels: Record<AiUsageSummary["operation"], string> = { claims: "Tách claim", rubric: "Chấm rubric", evidence: "Đọc minh chứng", suggestions: "Gợi ý minh chứng" };
+const operationLabels: Record<AiUsageSummary["operation"], string> = { claims: "Tách claim", rubric: "Chấm rubric", evidence: "Đọc minh chứng", suggestions: "Gợi ý minh chứng", report: "Soạn báo cáo AI" };
 
 // Tokens and time the AI spent on this round, per operation and model (failed calls are not counted).
 function UsageTable({ usage }: { usage: AiUsageSummary[] }) {

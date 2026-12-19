@@ -1,4 +1,4 @@
 namespace ObeAunQa.Modules.Curriculum.Application;
 
-public sealed record StudentInfo(long Id, string StudentCode, string FullName, string? CohortCode, string Status, long? HomeClassId,
-    string? HomeClassCode, long? ProgramVersionId, long? UserId);
+/// <param name="ProgramVersionId">Phiên bản CTĐT sinh viên học; gắn khi sinh viên đăng ký lớp học phần lần đầu.</param>
+public sealed record StudentInfo(long Id, string StudentCode, string FullName, string? CohortCode, string Status, long? ProgramVersionId, long? UserId);

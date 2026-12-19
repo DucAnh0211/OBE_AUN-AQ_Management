@@ -23,7 +23,6 @@ internal sealed class CourseOfferingConfiguration : IEntityTypeConfiguration<Cou
         b.HasAlternateKey(o => new { o.Id, o.ProgramCourseId, o.AcademicPeriod });
         b.HasOne(o => o.ProgramCourse).WithMany().HasForeignKey(o => new { o.ProgramCourseId, o.ProgramVersionId })
             .HasPrincipalKey(c => new { c.Id, c.ProgramVersionId }).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne<HomeClass>().WithMany().HasForeignKey(o => o.TargetHomeClassId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(o => o.Lecturers).WithOne().HasForeignKey(l => l.OfferingId).OnDelete(DeleteBehavior.Cascade);
     }
 }

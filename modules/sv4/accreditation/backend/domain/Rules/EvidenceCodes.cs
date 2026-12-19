@@ -164,7 +164,8 @@ public static class EvidenceCodes
         public const string Rubric = "rubric";
         public const string Evidence = "evidence";
         public const string Suggestions = "suggestions";
-        public static readonly string[] All = [Claims, Rubric, Evidence, Suggestions];
+        public const string Report = "report";
+        public static readonly string[] All = [Claims, Rubric, Evidence, Suggestions, Report];
     }
 
     // SQL literal list for CHECK constraints, e.g. "'a', 'b'".

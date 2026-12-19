@@ -73,6 +73,9 @@ public sealed class PythonSarPipeline(HttpClient http, IOptions<AccreditationAiO
     public Task<SarRubricResult> RubricAsync(SarRubricRequest request, CancellationToken ct) =>
         AiHttp.PostAsync<SarRubricResult>(http, options.Value.Url, options.Value.SharedKey, Prefix.TrimStart('/') + "/sar/rubric", request, ct);
 
+    public Task<ReportAiResult> ReportSectionAsync(ReportAiRequest request, CancellationToken ct) =>
+        AiHttp.PostAsync<ReportAiResult>(http, options.Value.Url, options.Value.SharedKey, Prefix.TrimStart('/') + "/report/criterion", request, ct);
+
     public Task<KnowledgeIndexResult> IndexTextsAsync(KnowledgeTextsRequest request, CancellationToken ct) =>
         AiHttp.PostAsync<KnowledgeIndexResult>(http, options.Value.Url, options.Value.SharedKey, Prefix.TrimStart('/') + "/index/texts", request, ct);
 

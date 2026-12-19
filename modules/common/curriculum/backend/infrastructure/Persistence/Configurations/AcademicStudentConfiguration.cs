@@ -15,9 +15,7 @@ internal sealed class AcademicStudentConfiguration : IEntityTypeConfiguration<Ac
         b.Property(x => x.Status).HasMaxLength(20).IsRequired();
         b.HasIndex(x => new { x.UniversityId, x.StudentCode }).IsUnique();
         b.HasIndex(x => x.UserId).IsUnique();
-        b.HasIndex(x => x.HomeClassId);
         b.HasOne<University>().WithMany().HasForeignKey(x => x.UniversityId).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne<HomeClass>().WithMany().HasForeignKey(x => x.HomeClassId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ProgramVersion>().WithMany().HasForeignKey(x => x.ProgramVersionId).OnDelete(DeleteBehavior.Restrict);
     }
 }

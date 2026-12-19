@@ -92,15 +92,38 @@ public sealed class AcademicRecordsTests
     }
 
     [Fact]
-    public void OfferingNeedsExactlyOneMainLecturerWhenAssigned()
+    public void SchemeMustAssessEveryCloAndReachEveryCoursePlo()
     {
-        Assert.Empty(AcademicValidator.Lecturers([]));
+        var links = new Dictionary<string, IReadOnlyList<string>> { ["CLO1"] = ["PLO1"], ["CLO2"] = ["PLO2"] };
+        var partial = Scheme(new AssessmentComponentInput("QT", "Quá trình", 40, 10, "process", new Dictionary<string, decimal> { ["CLO1"] = 100 }),
+            new("THI", "Thi cuối kỳ", 60, 10, "final"));
+        var full = Scheme(new AssessmentComponentInput("QT", "Quá trình", 40, 10, "process", new Dictionary<string, decimal> { ["CLO1"] = 100 }),
+            new("THI", "Thi cuối kỳ", 60, 10, "final", new Dictionary<string, decimal> { ["CLO2"] = 100 }));
+
+        var error = Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Scheme(partial, 2, null, ["CLO1", "CLO2"], ["PLO1", "PLO2"], links));
+        Assert.Contains("CLO2", error.Errors["components"][0]);
+        Assert.Contains("PLO2", error.Errors["components"][0]);
+        AcademicValidator.Scheme(full, 2, null, ["CLO1", "CLO2"], ["PLO1", "PLO2"], links);
+
+        // A course PLO that no CLO maps to cannot be covered by any scheme.
+        var gaps = AcademicValidator.Gaps(full.Components, ["CLO1", "CLO2"], ["PLO1", "PLO2", "PLO3"], links);
+        Assert.Empty(gaps.Clos);
+        Assert.Equal(["PLO3"], gaps.Plos);
+        // A zero-weight link does not count as assessing the CLO.
+        Assert.Equal(["CLO1"], AcademicValidator.Gaps([new("QT", "Quá trình", 100, 10, "process", new Dictionary<string, decimal> { ["CLO1"] = 0 })], ["CLO1"], null, null).Clos);
+    }
+
+    [Fact]
+    public void OfferingNeedsExactlyOneMainLecturer()
+    {
+        Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Lecturers([]));
+        Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Offering(new CreateCourseOffering(1, "2026-2027-HK1")));
         AcademicValidator.Lecturers([new(1, "main"), new(2, "assistant")]);
         Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Lecturers([new(1, "assistant")]));
         Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Lecturers([new(1, "main"), new(2, "main")]));
         Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Lecturers([new(1, "main"), new(1, "practice")]));
-        Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Offering(new CreateCourseOffering(1, "2026-2027-HK1", Capacity: 0)));
-        Assert.Equal("N02", AcademicValidator.Offering(new CreateCourseOffering(1, "2026-2027-HK1", "n02")).GroupName);
+        Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Offering(new CreateCourseOffering(1, "2026-2027-HK1", Capacity: 0, Lecturers: [new(1, "main")])));
+        Assert.Equal("N02", AcademicValidator.Offering(new CreateCourseOffering(1, "2026-2027-HK1", "n02", Lecturers: [new(1, "main")])).GroupName);
     }
 
     [Fact]
@@ -113,7 +136,7 @@ public sealed class AcademicRecordsTests
         Assert.Equal("CNTT", AcademicValidator.OrgUnit(new("faculty", "cntt", "Khoa CNTT", null)).Code);
         Assert.Throws<CurriculumValidationException>(() => AcademicValidator.OrgUnit(new("department", "KHMT", "Bộ môn KHMT", null)));
         Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Lecturer(new("GV01", null, "TS", null)));
-        Assert.Equal("K66", AcademicValidator.HomeClass(new("cntt01-k66", "CNTT 01", "k66", null)).CohortCode);
+        Assert.Equal("K66", AcademicValidator.StudentProfile(new("Nguyễn Văn An", "k66", "studying", null)).CohortCode);
         Assert.Null(AcademicValidator.SpecialMark(null)); Assert.Equal("P", AcademicValidator.SpecialMark(" p "));
         Assert.Throws<CurriculumValidationException>(() => AcademicValidator.SpecialMark("X"));
         Assert.Throws<CurriculumValidationException>(() => AcademicValidator.Reason(" ", required: true));

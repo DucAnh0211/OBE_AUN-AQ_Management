@@ -5,12 +5,13 @@ export const lecturerRoleLabels: Record<LecturerRole, string> = { main: "Giảng
 export type OfferingLecturerAssignment = { userId: number; fullName: string | null; email: string | null; role: LecturerRole };
 export type CourseOffering = { id: number; versionId: number; programCourseId: number; academicPeriod: string; code: string; groupName: string;
   subjectCode: string; subjectName: string; credits: number; lecturers: OfferingLecturerAssignment[]; readOnly: boolean; studentCount: number;
-  capacity: number | null; targetHomeClassId: number | null; targetHomeClassCode: string | null; gradeStatus: GradeStatus; statusNote: string | null; publishedAt: string | null };
+  capacity: number | null; gradeStatus: GradeStatus; statusNote: string | null; publishedAt: string | null;
+  /** Sinh viên chỉ tự đăng ký được khi admin mở đăng ký và sổ điểm còn đang nhập. */
+  registrationOpen: boolean };
 /** Tài khoản giảng viên đang hoạt động (danh bạ identity). */
 export type OfferingLecturer = { id: number; fullName: string; email: string };
-export type OfferingInput = { programCourseId: number; academicPeriod: string; groupName: string | null; capacity: number | null; targetHomeClassId: number | null;
+export type OfferingInput = { programCourseId: number; academicPeriod: string; groupName: string | null; capacity: number | null;
   lecturers: { userId: number; role: LecturerRole }[] };
-export type BulkEnrollResult = { added: number; skipped: number; messages: string[] };
 export const mainLecturer = (o: CourseOffering) => o.lecturers.find(l => l.role === "main");
 export const lecturerText = (o: CourseOffering) => o.lecturers.length
   ? o.lecturers.map(l => `${l.fullName ?? `ID ${l.userId}`}${l.role === "main" ? "" : ` (${lecturerRoleLabels[l.role]})`}`).join(", ") : "Chưa phân công";

@@ -109,7 +109,7 @@ assert not check(admin.get(clone_root+'/outcome-readiness'))['issues']
 # Own published result only, including nested source arrays.
 check(admin.put(f"/api/admin/users/{su['id']}/program-assignments",json={'ids':[p['id']]}),204)
 rows=check(admin.get(uni+'/students',params={'search':tag+'S1'}))['items'];s=next(s for s in rows if s['studentCode']==tag+'S1')
-check(admin.put(uni+f"/students/{s['id']}",json={'fullName':s['fullName'],'cohortCode':'K1','status':'studying','homeClassId':None,'userId':su['id']}))
+check(admin.put(uni+f"/students/{s['id']}",json={'fullName':s['fullName'],'cohortCode':'K1','status':'studying','userId':su['id']}))
 own=check(student.get(root+'/plo-results'))
 assert len(own['input']['attempts'])==1 and all(x['studentCode']==tag+'S1' for x in own['cloStudents'])
 check(student.get(root+'/plo-results?preview=true'),403)
@@ -126,7 +126,7 @@ check(department.get('/api/curriculum/audit-events'),403)
 draft_offering=check(admin.post(root+'/offerings',json={'programCourseId':cid,'academicPeriod':'2026-2027-HK2','groupName':'N01','lecturers':[{'userId':teacher['id'],'role':'main'}]}))
 check(admin.post(root+f"/offerings/{draft_offering['id']}/students",json={'studentCode':tag+'S1','fullName':'Student 1','academicPeriod':'2026-2027-HK2'}))
 second_student=next(s for s in check(admin.get(uni+'/students',params={'search':tag+'S2'}))['items'] if s['studentCode']==tag+'S2')
-check(admin.put(uni+f"/students/{second_student['id']}",json={'fullName':second_student['fullName'],'cohortCode':'K2','status':'studying','homeClassId':None,'userId':None}))
+check(admin.put(uni+f"/students/{second_student['id']}",json={'fullName':second_student['fullName'],'cohortCode':'K2','status':'studying','userId':None}))
 options=check(admin.get(root+'/outcome-options'))
 assert options['periods']==['2026-2027-HK1','2026-2027-HK2'] and options['cohorts']==['K1','K2']
 assert check(lecturer.get(root+'/outcome-options'))['cohorts']==['K1','K2']

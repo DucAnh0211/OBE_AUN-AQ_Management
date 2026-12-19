@@ -8,4 +8,6 @@ public sealed record UserProfile(
     string Status,
     bool MustChangePassword,
     DateTime? LastLoginAt,
-    DateTime CreatedAt, long? UniversityId = null);
+    DateTime CreatedAt, long? UniversityId = null,
+    /// <summary>Generated lecturer or student code; null for administrators and unlinked student accounts.</summary>
+    string? Code = null);

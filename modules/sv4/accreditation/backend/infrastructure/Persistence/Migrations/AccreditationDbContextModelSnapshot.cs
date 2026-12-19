@@ -107,7 +107,7 @@ namespace ObeAunQa.Modules.Accreditation.infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ai_usage_counts_ck", "input_tokens >= 0 AND output_tokens >= 0 AND calls >= 0 AND duration_ms >= 0");
 
-                            t.HasCheckConstraint("ai_usage_operation_ck", "operation IN ('claims', 'rubric', 'evidence', 'suggestions')");
+                            t.HasCheckConstraint("ai_usage_operation_ck", "operation IN ('claims', 'rubric', 'evidence', 'suggestions', 'report')");
                         });
                 });
 
@@ -1795,6 +1795,202 @@ namespace ObeAunQa.Modules.Accreditation.infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ObeAunQa.Modules.Accreditation.Domain.Entities.SelfAssessmentReport", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AccreditationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("accreditation_id");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<long?>("ApprovedBy")
+                        .HasColumnType("bigint")
+                        .HasColumnName("approved_by");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<long>("CreatedBy")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by");
+
+                    b.Property<long?>("EvidenceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("evidence_id");
+
+                    b.Property<string>("Facts")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("facts");
+
+                    b.Property<long?>("SchoolId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("school_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<long>("VersionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_id");
+
+                    b.HasKey("Id")
+                        .HasName("self_assessment_reports_pkey");
+
+                    b.HasIndex("EvidenceId");
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex(new[] { "AccreditationId" }, "self_assessment_reports_round_ix");
+
+                    b.ToTable("self_assessment_reports", "accreditation", t =>
+                        {
+                            t.HasCheckConstraint("self_assessment_reports_status_ck", "status IN ('draft', 'approved')");
+                        });
+                });
+
+            modelBuilder.Entity("ObeAunQa.Modules.Accreditation.Domain.Entities.SelfAssessmentSection", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<long?>("ApprovedBy")
+                        .HasColumnType("bigint")
+                        .HasColumnName("approved_by");
+
+                    b.Property<string>("Content")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("content");
+
+                    b.Property<long>("CriterionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("criterion_id");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<int>("DroppedRefs")
+                        .HasColumnType("integer")
+                        .HasColumnName("dropped_refs");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("error");
+
+                    b.Property<DateTime?>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("generated_at");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model");
+
+                    b.Property<string>("PromptVersion")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<string>("RatingRationale")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("rating_rationale");
+
+                    b.Property<long>("ReportId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("report_id");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<long?>("SchoolId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("school_id");
+
+                    b.Property<string>("Sources")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("sources");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<int?>("SuggestedRating")
+                        .HasColumnType("integer")
+                        .HasColumnName("suggested_rating");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<long?>("UpdatedBy")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("self_assessment_sections_pkey");
+
+                    b.HasIndex("CriterionId");
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex(new[] { "ReportId", "CriterionId" }, "self_assessment_sections_uq")
+                        .IsUnique();
+
+                    b.ToTable("self_assessment_sections", "accreditation", t =>
+                        {
+                            t.HasCheckConstraint("self_assessment_sections_rating_ck", "(rating IS NULL OR rating BETWEEN 1 AND 7) AND (suggested_rating IS NULL OR suggested_rating BETWEEN 1 AND 7)");
+
+                            t.HasCheckConstraint("self_assessment_sections_status_ck", "status IN ('pending', 'generated', 'failed', 'edited', 'approved')");
+                        });
+                });
+
             modelBuilder.Entity("ObeAunQa.Modules.Accreditation.Domain.Entities.SourceDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2235,6 +2431,41 @@ namespace ObeAunQa.Modules.Accreditation.infrastructure.Persistence.Migrations
                     b.Navigation("Sar");
                 });
 
+            modelBuilder.Entity("ObeAunQa.Modules.Accreditation.Domain.Entities.SelfAssessmentReport", b =>
+                {
+                    b.HasOne("ObeAunQa.Modules.Accreditation.Domain.Entities.ProgramAccreditation", null)
+                        .WithMany()
+                        .HasForeignKey("AccreditationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("self_assessment_reports_accreditation_id_fkey");
+
+                    b.HasOne("ObeAunQa.Modules.Accreditation.Domain.Entities.Evidence", null)
+                        .WithMany()
+                        .HasForeignKey("EvidenceId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("self_assessment_reports_evidence_id_fkey");
+                });
+
+            modelBuilder.Entity("ObeAunQa.Modules.Accreditation.Domain.Entities.SelfAssessmentSection", b =>
+                {
+                    b.HasOne("ObeAunQa.Modules.Accreditation.Domain.Entities.AunCriterion", null)
+                        .WithMany()
+                        .HasForeignKey("CriterionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("self_assessment_sections_criterion_id_fkey");
+
+                    b.HasOne("ObeAunQa.Modules.Accreditation.Domain.Entities.SelfAssessmentReport", "Report")
+                        .WithMany("Sections")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("self_assessment_sections_report_id_fkey");
+
+                    b.Navigation("Report");
+                });
+
             modelBuilder.Entity("ObeAunQa.Modules.Accreditation.Domain.Entities.AunCriterion", b =>
                 {
                     b.Navigation("AunCriterionTranslations");
@@ -2285,6 +2516,11 @@ namespace ObeAunQa.Modules.Accreditation.infrastructure.Persistence.Migrations
                     b.Navigation("Blocks");
 
                     b.Navigation("Claims");
+                });
+
+            modelBuilder.Entity("ObeAunQa.Modules.Accreditation.Domain.Entities.SelfAssessmentReport", b =>
+                {
+                    b.Navigation("Sections");
                 });
 #pragma warning restore 612, 618
         }

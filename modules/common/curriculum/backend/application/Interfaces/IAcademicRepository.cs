@@ -9,7 +9,6 @@ public interface IAcademicRepository
     Task<SchemeTemplateResult> ApplyTemplateAsync(long versionId, long sourceCourseId, CancellationToken ct);
     Task<IReadOnlyList<AssessmentCoverageItem>> CoverageAsync(long versionId, CancellationToken ct);
     Task<PagedResult<EnrollmentInfo>> StudentsAsync(CourseOfferingInfo offering, int page, string? search, CancellationToken ct);
-    Task<EnrollmentInfo> EnrollAsync(CourseOfferingInfo offering, EnrollStudent request, CancellationToken ct);
     Task<StudentGradebook> GradesAsync(CourseOfferingInfo offering, long enrollmentId, CancellationToken ct);
     Task<StudentGradebook> SaveGradesAsync(CourseOfferingInfo offering, long enrollmentId, SaveStudentGrades request, long actorId, CancellationToken ct);
     Task<AcademicImportPreview> ImportAsync(CourseOfferingInfo offering, AcademicImportRequest request, bool apply, long actorId, CancellationToken ct);

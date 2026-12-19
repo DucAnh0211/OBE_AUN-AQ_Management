@@ -386,7 +386,7 @@ export type RequirementCheck = {
 
 export type AnalyzeAllResult = { queuedSections: number; noSectionRequirements: number; sar: SarDocument };
 
-export type AiUsageSummary = { operation: "claims" | "rubric" | "evidence" | "suggestions"; model: string; records: number; inputTokens: number; outputTokens: number; calls: number; durationMs: number };
+export type AiUsageSummary = { operation: "claims" | "rubric" | "evidence" | "suggestions" | "report"; model: string; records: number; inputTokens: number; outputTokens: number; calls: number; durationMs: number };
 
 export type KnowledgeStatus = "uploaded" | "queued" | "processing" | "ready" | "failed" | "disabled";
 
@@ -411,3 +411,32 @@ export type LmsPayload =
   | LmsBase & { source: "assessment_scheme"; courses: LmsCourseScheme[] }
   | LmsBase & { source: "outcome_snapshot"; snapshot: LmsSnapshotInfo; clos: LmsAggregateRow[]; plos: LmsAggregateRow[]; issues: { code: string; message: string }[] }
   | LmsBase & { source: "gpa_summary"; snapshot: LmsSnapshotInfo; scopeNote: string[]; periods: LmsGpaPeriodRow[] };
+
+// --- AI self-assessment report (UC: báo cáo tự đánh giá AUN-QA do AI soạn, người duyệt).
+// A reference is "E<evidence id>" (a file or LMS data of the dossier) or "D<n>" (a figure the system computed).
+export type ReportStatement = { text: string; refs: string[] };
+export type ReportContent = { situation: ReportStatement[]; strengths: ReportStatement[]; weaknesses: ReportStatement[]; improvements: ReportStatement[]; missingEvidence: string[] };
+export type ReportSource = { ref: string; title: string; kind: string; evidenceId: number | null; detail: string | null };
+export type ReportFact = { ref: string; group: string; text: string };
+export type SelfAssessmentStatus = "draft" | "approved";
+export type ReportSectionStatus = "pending" | "generated" | "failed" | "edited" | "approved";
+export type SelfAssessmentSummary = {
+  id: number; title: string; status: SelfAssessmentStatus; versionId: number; createdAt: string; createdBy: number; approvedAt: string | null;
+  sections: number; drafted: number; approved: number; evidenceId: number | null;
+};
+export type SelfAssessmentSection = {
+  id: number; criterionId: number; criterionCode: string; criterionTitle: string; displayOrder: number; status: ReportSectionStatus;
+  content: ReportContent | null; sources: ReportSource[]; unsupportedStatements: number; suggestedRating: number | null; rating: number | null;
+  ratingRationale: string | null; model: string | null; promptVersion: string | null; droppedRefs: number; error: string | null;
+  generatedAt: string | null; updatedAt: string; approvedAt: string | null; revision: number;
+};
+export type SelfAssessmentReport = {
+  id: number; accreditationId: number; title: string; status: SelfAssessmentStatus; versionId: number; programCode: string; programName: string;
+  frameworkCode: string; frameworkVersion: string; createdAt: string; createdBy: number; updatedAt: string; approvedAt: string | null;
+  approvedBy: number | null; evidenceId: number | null; averageRating: number | null; facts: ReportFact[]; sections: SelfAssessmentSection[];
+};
+// Each part is one statement per line, references written as [E12] or [D3].
+export type UpdateReportSectionInput = {
+  revision: number; situation: string; strengths: string; weaknesses: string; improvements: string; missingEvidence: string;
+  rating: number | null; ratingRationale: string | null;
+};

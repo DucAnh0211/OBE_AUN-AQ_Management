@@ -10,6 +10,8 @@ export function Chip({ tone, children, dot = true, title }: { tone: string; chil
 export const GradeStatusChip = ({ status }: { status: GradeStatus }) => <Chip tone={`grade-${status}`}>{gradeStatusLabels[status]}</Chip>;
 export const AttemptChip = ({ kind }: { kind: AttemptKind }) => kind === "first" ? <span className="muted-inline">{attemptLabels.first}</span> : <Chip tone={`attempt-${kind}`}>{attemptLabels[kind]}</Chip>;
 export const StudentStatusChip = ({ status }: { status: StudentStatus }) => <Chip tone={`student-${status}`}>{studentStatusLabels[status]}</Chip>;
+/** Đợt đăng ký của lớp học phần do admin mở/đóng. */
+export const RegistrationChip = ({ open }: { open: boolean }) => open ? <Chip tone="pass">Đang mở đăng ký</Chip> : <span className="muted-inline">Đã đóng</span>;
 export const RoleChip = ({ role }: { role: LecturerRole }) => <span className={`role-chip role-chip--${role}`}>{role === "main" ? "Chính" : lecturerRoleLabels[role]}</span>;
 /** Điểm chữ: A xanh lục, B xanh dương, C vàng, D cam, F đỏ; I/R/P trung tính. */
 export function LetterChip({ letter }: { letter: string | null | undefined }) {

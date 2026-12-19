@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { academicApi } from "../api/academics";
-import { directoryApi } from "../api/directory";
 import type { ImportPreview, ImportRow } from "../types/academics";
 import { AcademicDialog } from "./AcademicDialog";
 
-/** Nơi nhận dữ liệu import: sổ điểm một lớp học phần, hoặc danh sách một lớp sinh hoạt (chỉ sinh viên). */
+/** Nơi nhận dữ liệu import: sổ điểm một lớp học phần. */
 export type ImportTarget = {
   title: string;
   modes: ("students" | "grades")[];
@@ -17,18 +16,13 @@ export type ImportTarget = {
 export const offeringImportTarget = (versionId: number, offeringId: number, period: string): ImportTarget => {
   const request = (mode: string, rows: ImportRow[], schemeRevision: number, overwriteExisting: boolean) => ({ mode, academicPeriod: period, schemeRevision, rows, overwriteExisting, offeringId });
   return {
-    title: `Import sinh viên hoặc điểm · ${period}`, modes: ["students", "grades"],
+    // Sinh viên tự đăng ký lớp học phần; ở đây chỉ import điểm cho sinh viên đã đăng ký.
+    title: `Import điểm · ${period}`, modes: ["grades"],
     read: form => academicApi.read(versionId, offeringId, form), sheets: form => academicApi.sheets(versionId, offeringId, form),
     preview: (m, r, s, o) => academicApi.preview(versionId, offeringId, request(m, r, s, o)), apply: (m, r, s, o) => academicApi.apply(versionId, offeringId, request(m, r, s, o)),
     template: mode => academicApi.template(versionId, offeringId, mode),
   };
 };
-export const homeClassImportTarget = (versionId: number, homeClassId: number, code: string): ImportTarget => ({
-  title: `Import sinh viên vào lớp ${code}`, modes: ["students"],
-  read: form => directoryApi.readHomeClassImport(versionId, homeClassId, form), sheets: form => directoryApi.readHomeClassImport(versionId, homeClassId, form),
-  preview: (_m, rows) => directoryApi.previewHomeClassImport(versionId, homeClassId, rows), apply: (_m, rows) => directoryApi.applyHomeClassImport(versionId, homeClassId, rows),
-});
-
 export function AcademicImportDialog({ target, onClose, onSaved }: { target: ImportTarget; onClose: () => void; onSaved: (message: string) => void }) {
   const [mode, setMode] = useState<string>(target.modes[0]); const [file, setFile] = useState<File | null>(null); const [text, setText] = useState("");
   const [sheets, setSheets] = useState<string[]>([]); const [sheet, setSheet] = useState(""); const [overwrite, setOverwrite] = useState(false);
